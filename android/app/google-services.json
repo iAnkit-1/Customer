@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "985738277825",
+    "project_id": "flower-studio-37861",
+    "storage_bucket": "flower-studio-37861.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:985738277825:android:1c50852b905f385faa7540",
+        "android_client_info": {
+          "package_name": "com.flowerstudio.flower_studio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnHersxDmLr9hQjek8HaK7HZKl9njPWyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

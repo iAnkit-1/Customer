@@ -1,0 +1,365 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:flower_studio/core/models/product.dart';
+import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
+
+class ProductCard extends StatefulWidget {
+  final Product product;
+  final bool isHorizontalCard;
+
+  const ProductCard({
+    super.key,
+    required this.product,
+    this.isHorizontalCard = false,
+  });
+
+  @override
+  State<ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<ProductCard> {
+  bool _isWishlisted = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final double discount = product.originalPrice > product.price
+        ? ((product.originalPrice - product.price) / product.originalPrice * 100)
+        : 0;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => ProductDetailScreen(product: product),
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.borderColor, width: 1.0),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Image Box with Wishlist Heart Button
+            Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: 1.05,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      color: AppTheme.lightPinkBackground.withOpacity(0.3),
+                      child: _AutoImageSlider(imageUrls: product.displayImages),
+                    ),
+                  ),
+                ),
+
+                // Wishlist Heart Button
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _isWishlisted = !_isWishlisted;
+                      });
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            _isWishlisted ? 'Added to Wishlist ❤️' : 'Removed from Wishlist',
+                            style: GoogleFonts.inter(fontSize: 12),
+                          ),
+                          backgroundColor: AppTheme.primaryColor,
+                          duration: const Duration(seconds: 1),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
+                        ],
+                      ),
+                      child: Icon(
+                        _isWishlisted ? Icons.favorite : Icons.favorite_border,
+                        color: _isWishlisted ? AppTheme.primaryColor : Colors.grey.shade600,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Bestseller tag overlay
+                if (product.tags.contains('bestseller'))
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Best Seller',
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Floating compact - + quantity controller on bottom right of product image
+                Positioned(
+                  bottom: 6,
+                  right: 6,
+                  child: Consumer<CartProvider>(
+                    builder: (context, cartProvider, child) {
+                      final itemInCart = cartProvider.items.firstWhere(
+                        (item) => item.product.id == product.id,
+                        orElse: () => CartItem(product: product, quantity: 0),
+                      );
+                      final int currentQty = itemInCart.quantity;
+
+                      if (currentQty == 0) {
+                        return GestureDetector(
+                          onTap: () {
+                            cartProvider.addItem(product: product);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.add, color: Colors.white, size: 12),
+                                const SizedBox(width: 2),
+                                Text(
+                                  'ADD',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                if (currentQty > 1) {
+                                  cartProvider.updateQuantityByProductId(product.id, currentQty - 1);
+                                } else {
+                                  cartProvider.removeProductById(product.id);
+                                }
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.remove, color: Colors.white, size: 12),
+                              ),
+                            ),
+                            Text(
+                              currentQty.toString(),
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                cartProvider.addItem(product: product);
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.add, color: Colors.white, size: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // 2. Title description
+            Text(
+              product.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // 3. Price & Rating Row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Price
+                Row(
+                  children: [
+                    Text(
+                      '₹${product.price.toStringAsFixed(0)}',
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    if (product.originalPrice > product.price) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '₹${product.originalPrice.toStringAsFixed(0)}',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          decoration: TextDecoration.lineThrough,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // Rating Badge (Dhani Green)
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded, color: AppTheme.secondaryColor, size: 14),
+                    const SizedBox(width: 2),
+                    Text(
+                      product.rating.toString(),
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.secondaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AutoImageSlider extends StatefulWidget {
+  final List<String> imageUrls;
+
+  const _AutoImageSlider({required this.imageUrls});
+
+  @override
+  State<_AutoImageSlider> createState() => _AutoImageSliderState();
+}
+
+class _AutoImageSliderState extends State<_AutoImageSlider> {
+  late final PageController _pageController;
+  Timer? _sliderTimer;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: 0);
+    final isTesting = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (widget.imageUrls.length > 1 && !isTesting) {
+      _sliderTimer = Timer.periodic(const Duration(milliseconds: 2800), (timer) {
+        if (_pageController.hasClients) {
+          final next = (_currentPage + 1) % widget.imageUrls.length;
+          _pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeInOut,
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _sliderTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.imageUrls.isEmpty) {
+      return const Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.grey));
+    }
+    return PageView.builder(
+      controller: _pageController,
+      itemCount: widget.imageUrls.length,
+      onPageChanged: (index) {
+        setState(() {
+          _currentPage = index;
+        });
+      },
+      itemBuilder: (context, index) {
+        return Image.network(
+          widget.imageUrls[index],
+          fit: BoxFit.cover,
+          errorBuilder: (c, e, s) => const Center(
+            child: Icon(Icons.image_not_supported_outlined, color: Colors.grey),
+          ),
+        );
+      },
+    );
+  }
+}
