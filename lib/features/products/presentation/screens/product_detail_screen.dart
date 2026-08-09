@@ -8,6 +8,8 @@ import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dar
 import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 
+import 'package:flower_studio/core/services/pincode_service.dart';
+
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
 
@@ -24,6 +26,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final TextEditingController _pincodeController = TextEditingController();
   bool _isPincodeChecked = false;
   bool _isPincodeValid = false;
+  String? _pincodeMessage;
   bool _isFavorite = false;
 
   late final PageController _galleryPageController;
@@ -37,6 +40,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void initState() {
     super.initState();
     _galleryPageController = PageController();
+    PincodeService.initialize();
   }
 
   @override
@@ -46,19 +50,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     super.dispose();
   }
 
-  void _checkPincode() {
+  void _checkPincode() async {
     final pin = _pincodeController.text.trim();
-    if (pin.length == 6 && RegExp(r'^[0-9]+$').hasMatch(pin)) {
-      setState(() {
-        _isPincodeChecked = true;
-        _isPincodeValid = true;
-      });
-    } else {
+    if (pin.length != 6 || !RegExp(r'^[0-9]+$').hasMatch(pin)) {
       setState(() {
         _isPincodeChecked = true;
         _isPincodeValid = false;
+        _pincodeMessage = '✕ Please enter a valid 6-digit pincode.';
       });
+      return;
     }
+
+    final isServiceable = await PincodeService.isDeliveryAvailable(pin);
+    final locationInfo = PincodeService.getPincodeLocationInfoSync(pin);
+
+    if (!mounted) return;
+
+    setState(() {
+      _isPincodeChecked = true;
+      _isPincodeValid = isServiceable;
+      if (isServiceable) {
+        _pincodeMessage = locationInfo != null
+            ? '✓ Delivery available to $locationInfo! Same-Day & Midnight Delivery available.'
+            : '✓ Delivery available to $pin for Same-Day & Express Shipping!';
+      } else {
+        _pincodeMessage = '✕ Sorry, delivery is currently not available to $pin. We currently serve Chandigarh, Mohali & Panchkula region.';
+      }
+    });
   }
 
   void _addToCart() {
@@ -616,17 +634,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ],
                       ),
-                      if (_isPincodeChecked) ...[
+                      if (_isPincodeChecked && _pincodeMessage != null) ...[
                         const SizedBox(height: 8),
-                        Text(
-                          _isPincodeValid
-                              ? '✓ Delivery available for Same-Day & Express Shipping!'
-                              : '✕ Invalid pincode. Please enter a valid 6-digit PIN.',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _isPincodeValid ? AppTheme.secondaryColor : Colors.red,
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              _isPincodeValid ? Icons.check_circle : Icons.cancel,
+                              size: 14,
+                              color: _isPincodeValid ? const Color(0xFF2E7D32) : Colors.red.shade700,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _pincodeMessage!,
+                                style: GoogleFonts.inter(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _isPincodeValid ? const Color(0xFF2E7D32) : Colors.red.shade700,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ],

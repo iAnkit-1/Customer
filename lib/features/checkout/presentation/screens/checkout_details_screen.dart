@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/services/location_service.dart';
+import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/payment_screen.dart';
 
@@ -138,11 +139,43 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   final _cityCtrl = TextEditingController();
   final _stateCtrl = TextEditingController();
 
+  bool _isAddressPincodeValid = false;
+  String? _addressPincodeStatusMsg;
+
   @override
   void initState() {
     super.initState();
+    PincodeService.initialize();
+    _pincodeCtrl.addListener(_onPincodeChanged);
     _loadSavedAddresses();
     _loadDeliveryCharges();
+  }
+
+  void _onPincodeChanged() {
+    final pin = _pincodeCtrl.text.trim();
+    if (pin.length == 6 && RegExp(r'^[0-9]+$').hasMatch(pin)) {
+      final isServiceable = PincodeService.isDeliveryAvailableSync(pin);
+      final locationInfo = PincodeService.getPincodeLocationInfoSync(pin);
+      if (_isAddressPincodeValid != isServiceable || _addressPincodeStatusMsg == null) {
+        setState(() {
+          _isAddressPincodeValid = isServiceable;
+          if (isServiceable) {
+            _addressPincodeStatusMsg = locationInfo != null
+                ? '✓ Delivery Available in $locationInfo'
+                : '✓ Delivery Available to $pin (Tricity Region)';
+          } else {
+            _addressPincodeStatusMsg = '✕ Delivery NOT available to $pin (We deliver across Chandigarh, Mohali & Panchkula)';
+          }
+        });
+      }
+    } else {
+      if (_addressPincodeStatusMsg != null || _isAddressPincodeValid) {
+        setState(() {
+          _isAddressPincodeValid = false;
+          _addressPincodeStatusMsg = null;
+        });
+      }
+    }
   }
 
   Future<void> _loadDeliveryCharges() async {
@@ -350,6 +383,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
 
   @override
   void dispose() {
+    _pincodeCtrl.removeListener(_onPincodeChanged);
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     _houseNoCtrl.dispose();
@@ -434,11 +468,37 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
     }
   }
 
+  bool get _isCurrentDeliveryEligible {
+    if (!_showAddNewForm && _selectedAddress != null) {
+      return PincodeService.isDeliveryAvailableSync(_selectedAddress!.pincode);
+    }
+    return _isAddressPincodeValid && _pincodeCtrl.text.trim().length == 6;
+  }
+
   void _saveAddressAndContinue() async {
     if (_showAddNewForm && _formMode == AddressFormMode.initial) {
       setState(() {
         _formMode = AddressFormMode.manual;
       });
+      return;
+    }
+
+    if (!_isCurrentDeliveryEligible) {
+      final String pin = (!_showAddNewForm && _selectedAddress != null)
+          ? _selectedAddress!.pincode
+          : _pincodeCtrl.text.trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            pin.isNotEmpty
+                ? 'Delivery is currently not available to pincode $pin. We currently serve Chandigarh, Mohali & Panchkula only.'
+                : 'Please enter a valid 6-digit delivery pincode in Chandigarh, Mohali or Panchkula.',
+            style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: AppTheme.primaryColor,
+          duration: const Duration(seconds: 4),
+        ),
+      );
       return;
     }
 
@@ -887,6 +947,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                                         showCheck: true,
                                         keyboardType: TextInputType.number,
                                       ),
+                                      _buildPincodeAvailabilityIndicator(),
                                       const SizedBox(height: 16),
                                       Row(
                                         children: [
@@ -957,6 +1018,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                                         label: 'Pincode',
                                         keyboardType: TextInputType.number,
                                       ),
+                                      _buildPincodeAvailabilityIndicator(),
                                       const SizedBox(height: 16),
                                       Row(
                                         children: [
@@ -986,44 +1048,86 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                     ),
 
                     // Sticky Bottom Clean Action Button Bar
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, -2),
+                    Builder(
+                      builder: (context) {
+                        final bool isEligible = _isCurrentDeliveryEligible;
+                        final bool showWarning = !isEligible &&
+                            ((!_showAddNewForm && _selectedAddress != null) ||
+                                _pincodeCtrl.text.trim().length == 6);
+
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 8,
+                                offset: Offset(0, -2),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _saveAddressAndContinue,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _primaryPink,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0.5,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (showWarning) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFEBEE),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFFFFCDD2)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.error_outline, color: Color(0xFFD32F2F), size: 16),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Delivery unavailable to this pincode. We serve Chandigarh, Mohali & Panchkula only.',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFFC62828),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: isEligible ? _saveAddressAndContinue : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isEligible ? _primaryPink : Colors.grey.shade400,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    elevation: isEligible ? 0.5 : 0,
+                                  ),
+                                  child: Text(
+                                    !_showAddNewForm && _savedAddresses.isNotEmpty
+                                        ? 'DELIVER TO THIS ADDRESS'
+                                        : 'SAVE ADDRESS AND CONTINUE',
+                                    style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: Colors.white,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            !_showAddNewForm && _savedAddresses.isNotEmpty
-                                ? 'DELIVER TO THIS ADDRESS'
-                                : 'SAVE ADDRESS AND CONTINUE',
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -1600,6 +1704,42 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                               color: Colors.grey.shade600,
                             ),
                           ),
+                          Builder(
+                            builder: (context) {
+                              final bool isAddrServiceable = PincodeService.isDeliveryAvailableSync(address.pincode);
+                              if (isAddrServiceable) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFEBEE),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFFFCDD2)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.warning_amber_rounded, color: Color(0xFFD32F2F), size: 14),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'Delivery unavailable to ${address.pincode} (Tricity only)',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFFC62828),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         ],
                       ),
                     ),
@@ -1610,6 +1750,35 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildPincodeAvailabilityIndicator() {
+    if (_addressPincodeStatusMsg == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            _isAddressPincodeValid ? Icons.check_circle : Icons.cancel,
+            size: 14,
+            color: _isAddressPincodeValid ? const Color(0xFF2E7D32) : Colors.red.shade700,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              _addressPincodeStatusMsg!,
+              style: GoogleFonts.inter(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: _isAddressPincodeValid ? const Color(0xFF2E7D32) : Colors.red.shade700,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

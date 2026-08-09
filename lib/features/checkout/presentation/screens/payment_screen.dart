@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -229,15 +227,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final String orderId = orderRes['orderId'];
 
       if (_selectedPaymentMethod == 'cod') {
-        // Direct Success for COD: orderStatus: PLACED, paymentStatus: PENDING
-        await _saveOrderToFirestore(
-          orderId: orderId,
-          paymentMethod: 'Cash on Delivery (COD)',
-          paymentStatus: 'PENDING',
-          orderStatus: 'PLACED',
-          totalToPay: totalToPay,
-        );
         await ApiService.saveOrderIdLocally(orderId);
+        if (!mounted) return;
         setState(() {
           _isProcessing = false;
         });
@@ -249,6 +240,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           grandTotal: totalToPay,
         );
       } else {
+        if (!mounted) return;
         setState(() {
           _isProcessing = false;
         });
@@ -267,133 +259,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isProcessing = false;
       });
       _showErrorSnackBar('Order Placement Failed: $e');
-    }
-  }
-
-  Future<void> _saveOrderToFirestore({
-    required String orderId,
-    required String paymentMethod,
-    required String paymentStatus,
-    required String orderStatus,
-    required double totalToPay,
-    String? razorpayPaymentId,
-  }) async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      final prefs = await SharedPreferences.getInstance();
-      final String userPhone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
-      final String userId = user?.uid ?? (userPhone.isNotEmpty ? userPhone : 'GUEST_${DateTime.now().millisecondsSinceEpoch}');
-
-      final double? deliveryLat = prefs.getDouble('delivery_lat');
-      final double? deliveryLng = prefs.getDouble('delivery_lng');
-
-      double overallTotalDiscount = 0.0;
-      double overallItemsSubtotal = 0.0;
-
-      final String? firstDeliveryDate = widget.cartItems.isNotEmpty 
-          ? widget.cartItems.first.deliveryDate?.toIso8601String() 
-          : null;
-      final String? firstDeliverySlot = widget.cartItems.isNotEmpty 
-          ? widget.cartItems.first.deliverySlot 
-          : null;
-
-      final List<Map<String, dynamic>> firestoreItems = widget.cartItems.map((cartItem) {
-        final product = cartItem.product;
-        final double unitListingPrice = product.mrp > 0 ? product.mrp : product.salePrice;
-        final double unitOrderPrice = product.salePrice;
-        final double unitDiscount = (unitListingPrice - unitOrderPrice).clamp(0.0, double.infinity);
-
-        final double itemListingPrice = unitListingPrice * cartItem.quantity;
-        final double itemOrderPrice = unitOrderPrice * cartItem.quantity;
-        final double itemTotalDiscount = unitDiscount * cartItem.quantity;
-
-        overallTotalDiscount += itemTotalDiscount;
-        overallItemsSubtotal += itemListingPrice;
-
-        final List<Map<String, dynamic>> addOnsList = cartItem.addOns.map((addOn) {
-          final addOnProd = addOn.product;
-          final double addOnListingPrice = addOnProd.mrp > 0 ? addOnProd.mrp : addOnProd.salePrice;
-          final double addOnOrderPrice = addOnProd.salePrice;
-          final double addOnDiscount = (addOnListingPrice - addOnOrderPrice).clamp(0.0, double.infinity) * addOn.quantity;
-
-          return {
-            'productId': addOnProd.id,
-            'productTitle': addOnProd.title,
-            'quantity': addOn.quantity,
-            'listingPrice': addOnListingPrice,
-            'orderPrice': addOnOrderPrice,
-            'itemDiscount': addOnDiscount,
-            'imageUrl': addOnProd.imageUrl,
-          };
-        }).toList();
-
-        return {
-          'addons': addOnsList,
-          'cakeMessage': cartItem.cakeMessage,
-          'category': product.category,
-          'discount': unitDiscount,
-          'imageUrl': product.imageUrl,
-          'itemListingPrice': itemListingPrice,
-          'itemOrderPrice': itemOrderPrice,
-          'itemTotalDiscount': itemTotalDiscount,
-          'listingPrice': unitListingPrice,
-          'orderPrice': unitOrderPrice,
-          'productId': product.id,
-          'productTitle': product.title,
-          'quantity': cartItem.quantity,
-        };
-      }).toList();
-
-      final double singleOrderDeliveryCharge = widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0.0);
-
-      final Map<String, dynamic> firestoreOrderDoc = {
-        'addonsSubtotal': widget.addonsSubtotal,
-        'createdAt': DateTime.now().toIso8601String(),
-        'deliveryAddress': widget.deliveryAddress,
-        'deliveryCharges': singleOrderDeliveryCharge,
-        'deliveryDetails': {
-          'fullAddress': widget.deliveryAddress,
-          'latitude': deliveryLat ?? 25.9207997,
-          'longitude': deliveryLng ?? 82.2026451,
-          'recipientName': widget.recipientName,
-          'recipientPhone': widget.recipientPhone,
-          'deliveryDate': firstDeliveryDate,
-          'deliverySlot': firstDeliverySlot,
-        },
-        'giftMessage': widget.giftMessage,
-        'grandTotal': totalToPay,
-        'itemsSubtotal': overallItemsSubtotal,
-        'totalDiscount': overallTotalDiscount,
-        'orderId': orderId,
-        'orderStatus': orderStatus, // CONFIRMED for online, PLACED for COD
-        'paymentMethod': paymentMethod,
-        'paymentStatus': paymentStatus, // PAID for online, PENDING for COD
-        'razorpayPaymentId': razorpayPaymentId ?? '',
-        'recipientName': widget.recipientName,
-        'recipientPhone': widget.recipientPhone,
-        'userId': userId,
-        'userPhone': userPhone,
-        'items': firestoreItems,
-      };
-
-      await FirebaseFirestore.instance.collection('orders').doc(orderId).set(firestoreOrderDoc);
-
-      if (user != null) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'orders': FieldValue.arrayUnion([firestoreOrderDoc]),
-        }, SetOptions(merge: true));
-      }
-      if (userPhone.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('users').doc(userPhone).set({
-          'orders': FieldValue.arrayUnion([firestoreOrderDoc]),
-        }, SetOptions(merge: true));
-      }
-    } catch (fsErr) {
-      debugPrint('[Firestore Order Sync Error]: $fsErr');
     }
   }
 
@@ -420,16 +290,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (verifyRes['success']) {
         final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _codHandlingFee) : widget.grandTotal;
         
-        // For Card/UPI/Razorpay: mark orderStatus: CONFIRMED, paymentStatus: PAID
-        await _saveOrderToFirestore(
-          orderId: orderId,
-          paymentMethod: 'UPI / Card (Razorpay)',
-          paymentStatus: 'PAID',
-          orderStatus: 'CONFIRMED',
-          totalToPay: totalToPay,
-          razorpayPaymentId: paymentId,
-        );
         await ApiService.saveOrderIdLocally(orderId);
+        if (!mounted) return;
         setState(() {
           _isProcessing = false;
         });
@@ -444,6 +306,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         throw Exception(verifyRes['message'] ?? 'Payment verification failed.');
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isProcessing = false;
       });

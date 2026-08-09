@@ -84,23 +84,64 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void _setupRealtimeOrderListener(User? user, String phone) {
     _ordersSubscription?.cancel();
 
+    final List<String> searchPhones = [];
+
+    if (user != null && user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
+      searchPhones.add(user.phoneNumber!);
+      final digits = user.phoneNumber!.replaceAll(RegExp(r'\D'), '');
+      if (digits.isNotEmpty) searchPhones.add(digits);
+    }
+
+    if (phone.isNotEmpty) {
+      searchPhones.add(phone);
+      final rawDigits = phone.replaceAll(RegExp(r'\D'), '');
+      if (rawDigits.isNotEmpty) {
+        searchPhones.add(rawDigits);
+        if (rawDigits.length == 10) {
+          searchPhones.add('+91$rawDigits');
+          searchPhones.add('+91 $rawDigits');
+        }
+      }
+    }
+
     Query query;
     if (user != null) {
       query = FirebaseFirestore.instance.collection('orders').where('userId', isEqualTo: user.uid);
-    } else if (phone.isNotEmpty) {
-      query = FirebaseFirestore.instance.collection('orders').where('userPhone', isEqualTo: phone);
+    } else if (searchPhones.isNotEmpty) {
+      query = FirebaseFirestore.instance.collection('orders').where('userPhone', isEqualTo: searchPhones.first);
     } else {
       _loadOrdersFallback();
       return;
     }
 
     _ordersSubscription = query.snapshots().listen((snapshot) async {
-      final List<Map<String, dynamic>> loadedOrders = [];
+      final Map<String, Map<String, dynamic>> orderMap = {};
+
       for (var doc in snapshot.docs) {
         final data = doc.data() as Map<String, dynamic>;
-        data['id'] = doc.id;
-        loadedOrders.add(data);
+        final String docId = doc.id;
+        data['id'] = docId;
+        orderMap[docId] = data;
       }
+
+      // Also include orders placed with matching phone numbers if available
+      if (searchPhones.isNotEmpty) {
+        try {
+          for (var p in searchPhones.toSet().take(3)) {
+            final snapByPhone = await FirebaseFirestore.instance
+                .collection('orders')
+                .where('userPhone', isEqualTo: p)
+                .get();
+            for (var d in snapByPhone.docs) {
+              final dData = d.data();
+              dData['id'] = d.id;
+              orderMap[d.id] = dData;
+            }
+          }
+        } catch (_) {}
+      }
+
+      final List<Map<String, dynamic>> loadedOrders = orderMap.values.toList();
 
       if (loadedOrders.isEmpty) {
         _loadOrdersFallback();
