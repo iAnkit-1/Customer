@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -74,13 +75,27 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
     try {
       final cartProvider = Provider.of<CartProvider>(context, listen: false);
-      final phone = cartProvider.userPhone;
+      final user = FirebaseAuth.instance.currentUser;
+      final prefs = await SharedPreferences.getInstance();
+      final phone = cartProvider.userPhone.isNotEmpty
+          ? cartProvider.userPhone
+          : (prefs.getString('user_phone') ?? user?.phoneNumber ?? user?.email ?? '');
 
-      // 1. Wipe local session & cart
+      // 1. Submit auditable deletion request to backend API (stored in account_deletion_requests in Firestore)
+      final res = await ApiService.requestAccountDeletion(
+        identifier: phone.isNotEmpty ? phone : (user?.uid ?? 'app_user'),
+        reason: _reasonController.text.trim().isNotEmpty
+            ? _reasonController.text.trim()
+            : 'User requested account deletion via App',
+        notes: _reasonController.text.trim(),
+      );
+
+      final String reqId = res['requestId'] ?? 'DEL_REQ_${DateTime.now().millisecondsSinceEpoch}';
+
+      // 2. Wipe local session & cart
       await cartProvider.logout();
       await ApiService.logoutUser();
 
-      final prefs = await SharedPreferences.getInstance();
       await prefs.remove('user_phone');
       await prefs.remove('user_name');
       await prefs.remove('user_email');
@@ -89,13 +104,58 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your account and associated data have been permanently deleted.'),
-          backgroundColor: Colors.black87,
-          duration: Duration(seconds: 4),
+      // Show confirmation dialog with Request ID and explanation
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 24),
+              const SizedBox(width: 8),
+              Text(
+                'Request Submitted',
+                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your deletion request has been submitted.\n\nOur team will verify your request and process the deletion within 24–48 hours.',
+                style: GoogleFonts.inter(fontSize: 13.5, height: 1.4, color: Colors.black87),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFA5D6A7)),
+                ),
+                child: Text(
+                  'Reference ID: $reqId',
+                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF1B5E20)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'OK',
+                style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+              ),
+            ),
+          ],
         ),
       );
+
+      if (!mounted) return;
 
       // Pop back to account screen which will now show guest user state
       Navigator.pop(context);

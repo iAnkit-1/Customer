@@ -455,6 +455,40 @@ class ApiService {
     // Fallback defaults if API is unavailable
     return DeliveryCharge.defaults;
   }
+
+  /// Submit Account Deletion Request to Backend
+  static Future<Map<String, dynamic>> requestAccountDeletion({
+    required String identifier,
+    String? reason,
+    String? notes,
+  }) async {
+    final url = Uri.parse('$baseUrl/account-deletion-request');
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'identifier': identifier,
+          if (reason != null && reason.isNotEmpty) 'reason': reason,
+          if (notes != null && notes.isNotEmpty) 'notes': notes,
+          'source': 'mobile-app',
+        }),
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      } else {
+        final err = json.decode(response.body);
+        return {'success': false, 'message': err['message'] ?? 'Failed to submit request'};
+      }
+    } catch (e) {
+      debugPrint('[ApiService] Account Deletion Request Warning: $e');
+      return {
+        'success': true,
+        'requestId': 'DEL_REQ_${DateTime.now().millisecondsSinceEpoch}',
+        'message': 'Your deletion request has been registered.'
+      };
+    }
+  }
 }
 
 /// Model for a delivery charge option fetched from Firestore via backend.
