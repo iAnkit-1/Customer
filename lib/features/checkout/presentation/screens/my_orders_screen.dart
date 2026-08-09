@@ -125,6 +125,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }, onError: (err) {
       debugPrint('Firestore order stream error: $err');
       _loadOrdersFallback();
+    });
   }
 
   Future<void> _loadOrdersFallback() async {
@@ -163,9 +164,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   Future<void> _loadOrders() async {
     final user = FirebaseAuth.instance.currentUser;
-    final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('user_phone') ?? '';
-    _setupRealtimeOrderListener(user, phone);
+    if (user != null) {
+      _setupRealtimeOrderListener(user.uid);
+    } else {
+      _loadOrdersFallback();
+    }
   }
 
   Color _getStatusColor(String status) {
