@@ -229,6 +229,8 @@ class ApiService {
 
   /// Create order on Backend
   static Future<Map<String, dynamic>> createOrder({
+    String? userId,
+    String? userPhone,
     required String recipientName,
     required String recipientPhone,
     required String deliveryAddress,
@@ -243,6 +245,10 @@ class ApiService {
   }) async {
     final url = Uri.parse('$baseUrl/orders');
     final payload = {
+      if (userId != null && userId.isNotEmpty) 'userId': userId,
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
+      if (userPhone != null && userPhone.isNotEmpty) 'userPhone': userPhone,
+      if (userPhone != null && userPhone.isNotEmpty) 'user_phone': userPhone,
       'recipient_name': recipientName,
       'recipient_phone': recipientPhone,
       'delivery_address': deliveryAddress,

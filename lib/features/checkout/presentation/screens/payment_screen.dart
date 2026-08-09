@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -205,8 +206,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
         };
       }).toList();
 
+      final user = FirebaseAuth.instance.currentUser;
+      final prefs = await SharedPreferences.getInstance();
+      final String userPhone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
+
       // Call backend order creation API
       final orderRes = await ApiService.createOrder(
+        userId: user?.uid,
+        userPhone: userPhone,
         recipientName: widget.recipientName,
         recipientPhone: widget.recipientPhone,
         deliveryAddress: widget.deliveryAddress,

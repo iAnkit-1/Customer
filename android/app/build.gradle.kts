@@ -56,11 +56,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists() && keystoreProperties.getProperty("storeFile") != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // IMPORTANT:
+            // Production release builds MUST use the release keystore.
+            // There is intentionally NO debug-signing fallback.
+            signingConfig = signingConfigs.getByName("release")
 
             isMinifyEnabled = false
             isShrinkResources = false
@@ -83,7 +82,7 @@ dependencies {
     // Import the BoM for the Firebase platform
     implementation(platform("com.google.firebase:firebase-bom:34.16.0"))
 
-    // Declare the dependency for the Cloud Firestore library
+    // Firebase Cloud Firestore
     implementation("com.google.firebase:firebase-firestore")
 }
 
