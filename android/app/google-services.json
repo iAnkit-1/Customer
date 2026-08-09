@@ -51,6 +51,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "985738277825-a3ffnhj1ke39hep8dacfs6cuet6jh7qi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowerstudiobypushpraj.app",
+            "certificate_hash": "a2f35f731342c2f04894403ac29cd7eb2c03c13c"
+          }
+        },
+        {
           "client_id": "985738277825-oa4kopagebd2ret4ahsrpndk94m77pja.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
