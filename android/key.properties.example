@@ -1,0 +1,8 @@
+# Example release keystore configuration for Google Play Store builds
+# Create a copy of this file named "key.properties" in this android/ directory.
+# NEVER commit key.properties or your .jks/.keystore file to version control!
+
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=flowerstudio
+storeFile=app/upload-keystore.jks

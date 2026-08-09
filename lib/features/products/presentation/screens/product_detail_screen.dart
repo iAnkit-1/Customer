@@ -179,7 +179,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, index) {
                         final cat = categories[index];
                         final isSelected = activeCategory == cat['id'];
@@ -805,7 +805,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     const SizedBox(width: 10),
                     GestureDetector(
                       onTap: () {
-                        Share.share('Check out ${product.title} on Flower Studio! ❤️');
+                        Share.share('Check out ${product.title} on FlowerStudio! ❤️');
                       },
                       child: Container(
                         padding: const EdgeInsets.all(8),

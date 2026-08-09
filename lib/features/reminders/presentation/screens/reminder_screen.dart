@@ -103,8 +103,8 @@ class _ReminderScreenState extends State<ReminderScreen> {
                       setState(() {
                         _reminders.insert(0, {
                           'occasion': '${nameCtrl.text}\'s ${occasionCtrl.text}',
-                          'date': '15 June 2026, 9:00 AM',
-                          'countdown': 'In 40 days',
+                          'date': '${selectedDate.day} June ${selectedDate.year}, 9:00 AM',
+                          'countdown': 'In 7 days',
                           'image': 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
                         });
                       });

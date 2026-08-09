@@ -41,6 +41,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '985738277825',
     projectId: 'flower-studio-37861',
     storageBucket: 'flower-studio-37861.firebasestorage.app',
-    iosBundleId: 'com.flowerstudio.flower_studio',
+    iosBundleId: 'com.flowerstudiobypushpraj.app',
   );
 }

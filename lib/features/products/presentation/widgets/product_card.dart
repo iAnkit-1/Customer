@@ -270,6 +270,15 @@ class _ProductCardState extends State<ProductCard> {
                           color: AppTheme.textSecondary,
                         ),
                       ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${discount.round()}% OFF',
+                        style: GoogleFonts.inter(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF2E7D32),
+                        ),
+                      ),
                     ],
                   ],
                 ),

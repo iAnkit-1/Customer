@@ -1,4 +1,4 @@
-package com.flowerstudio.flower_studio
+package com.flowerstudiobypushpraj.app
 
 import io.flutter.embedding.android.FlutterActivity
 

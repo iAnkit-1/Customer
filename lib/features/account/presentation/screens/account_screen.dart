@@ -11,6 +11,10 @@ import 'package:flower_studio/features/wholesale/presentation/screens/wholesale_
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
 
 import 'package:flower_studio/core/services/api_service.dart';
+import 'package:flower_studio/features/account/presentation/screens/about_us_screen.dart';
+import 'package:flower_studio/features/account/presentation/screens/settings_screen.dart';
+import 'package:flower_studio/features/account/presentation/screens/legal_policies_screen.dart';
+import 'package:flower_studio/features/account/presentation/screens/contact_support_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   final VoidCallback? onSwitchToReminders;
@@ -753,6 +757,85 @@ class _AccountScreenState extends State<AccountScreen> {
                       ],
                     ),
                   ),
+
+                  // 6. Others Section
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, top: 16, bottom: 8),
+                    child: Text(
+                      'Others',
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade200, width: 1.0),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildEnquiryRow(
+                          icon: Icons.info_outline_rounded,
+                          title: 'About Us',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const AboutUsScreen()),
+                            );
+                          },
+                        ),
+                        _buildEnquiryRow(
+                          icon: Icons.settings_outlined,
+                          title: 'Settings',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                            ).then((_) => _loadProfileData());
+                          },
+                        ),
+                        _buildEnquiryRow(
+                          icon: Icons.policy_outlined,
+                          title: 'Legal and Policies',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const LegalPoliciesScreen()),
+                            );
+                          },
+                        ),
+                        _buildEnquiryRow(
+                          icon: Icons.support_agent_rounded,
+                          title: 'Contacts',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const ContactSupportScreen()),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+                  Center(
+                    child: Text(
+                      'FlowerStudio by Pushpraj • v1.0.0',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: Colors.grey.shade500,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
