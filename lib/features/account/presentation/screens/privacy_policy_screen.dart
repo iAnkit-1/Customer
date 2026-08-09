@@ -158,7 +158,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               content: [
                 'If you have any questions, concerns, or requests regarding this policy or data safety, please reach out to us:',
                 'Brand: FlowerStudio by Pushpraj',
-                'Email: support@flowerstudiobypushpraj.com',
+                'Email: ankitsaini5.in@gmail.com',
                 'Phone: +91 93354 01435',
                 'Website: https://flowerstudiobypushpraj.com',
               ],

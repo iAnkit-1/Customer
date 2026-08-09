@@ -96,7 +96,7 @@ class RefundPolicyScreen extends StatelessWidget {
               title: '2. Damaged or Quality Issues',
               items: [
                 'Freshness Guarantee: If the delivered flowers or cakes arrive damaged, wilted, or defective, please notify us within 4 hours of delivery.',
-                'Proof of Issue: Simply send a clear photo or short video of the delivered package to our WhatsApp support at +91 93354 01435 or email support@flowerstudiobypushpraj.com along with your Order ID.',
+                'Proof of Issue: Simply send a clear photo or short video of the delivered package to our WhatsApp support at +91 93354 01435 or email ankitsaini5.in@gmail.com along with your Order ID.',
                 'Resolution: Upon verification, we will promptly offer either a Free Redelivery of a fresh replacement bouquet/cake or a 100% Full Refund.',
               ],
             ),

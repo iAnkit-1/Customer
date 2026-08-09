@@ -34,7 +34,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
   }
 
   void _launchEmail() {
-    _launchUrl("mailto:support@flowerstudiobypushpraj.com?subject=Customer%20Support%20Enquiry");
+    _launchUrl("mailto:ankitsaini5.in@gmail.com?subject=Customer%20Support%20Enquiry");
   }
 
   void _launchWebsite() {
@@ -150,7 +150,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               icon: Icons.email_rounded,
               iconBgColor: const Color(0xFFFF9500),
               title: 'Official Email',
-              subtitle: 'support@flowerstudiobypushpraj.com',
+              subtitle: 'ankitsaini5.in@gmail.com',
               actionLabel: 'Send Mail',
               onTap: _launchEmail,
             ),
