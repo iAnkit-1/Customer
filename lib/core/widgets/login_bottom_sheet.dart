@@ -241,22 +241,6 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
           'Phone number: $formattedPhone',
         );
 
-        /*
-         * Firebase Web Phone Authentication.
-         *
-         * Firebase automatically handles the Web application
-         * verifier / reCAPTCHA for signInWithPhoneNumber().
-         *
-         * IMPORTANT:
-         * The current domain must be added to:
-         *
-         * Firebase Console
-         * > Authentication
-         * > Settings
-         * > Authorized Domains
-         *
-         * For local development, make sure localhost is allowed.
-         */
 
         final confirmationResult =
             await FirebaseAuth.instance.signInWithPhoneNumber(

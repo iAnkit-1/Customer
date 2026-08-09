@@ -160,10 +160,8 @@ class ApiService {
     } catch (e) {
       debugPrint('resendOtp API notice: $e');
       return {
-        'success': true,
-        'message': 'OTP resent to $phoneNumber.',
-        'otp': '123456',
-        'expiresAt': DateTime.now().add(const Duration(minutes: 10)).toIso8601String()
+        'success': false,
+        'message': 'Failed to resend OTP. Please check your connection and try again.',
       };
     }
   }
