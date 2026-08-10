@@ -67,6 +67,14 @@
           }
         },
         {
+          "client_id": "985738277825-vkme8mst9ddourgketsr8g1jldb63j8i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowerstudiobypushpraj.app",
+            "certificate_hash": "835bd6eda9daf5e4775cedd1ee67f65e2b89b19d"
+          }
+        },
+        {
           "client_id": "985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com",
           "client_type": 3
         }
