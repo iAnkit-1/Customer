@@ -783,7 +783,9 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
         clientId: kIsWeb
             ? '985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com'
             : null,
-        serverClientId: '985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com',
+        serverClientId: kIsWeb
+            ? null
+            : '985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com',
         scopes: const <String>['email'],
       );
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();

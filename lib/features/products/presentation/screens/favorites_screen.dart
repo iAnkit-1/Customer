@@ -15,14 +15,13 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
-  // Sample favorite products list for display
-  late List<Product> _favoriteProducts;
+  // Favorite products list
+  List<Product> _favoriteProducts = [];
 
   @override
   void initState() {
     super.initState();
-    // Default 4 curated favorite products for demo
-    _favoriteProducts = mockProducts.take(4).toList();
+    _favoriteProducts = [];
   }
 
   @override

@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
     {
       'id': 'pooja',
       'name': 'Pooja Items',
-      'image': 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?w=300&q=80',
+      'image': 'https://images.unsplash.com/photo-1534009502677-4e5080efa8c6?w=300&q=80',
     },
     {
       'id': 'daily',
@@ -87,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   List<Product>? _realDbProducts;
+  bool _isLoadingProducts = true;
 
   @override
   void initState() {
@@ -100,9 +101,17 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           _realDbProducts = products;
+          _isLoadingProducts = false;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _realDbProducts = [];
+          _isLoadingProducts = false;
+        });
+      }
+    }
   }
 
   @override
@@ -198,17 +207,46 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHorizontalProductList(List<Product> products) {
+    if (_isLoadingProducts) {
+      return SizedBox(
+        height: 265,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          itemCount: 3,
+          itemBuilder: (context, index) {
+            return Container(
+              width: 175,
+              margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.borderColor),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     if (products.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 255,
+      height: 265,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         itemCount: products.length,
         itemBuilder: (context, index) {
           return Container(
-            width: 170,
+            width: 175,
             margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: ProductCard(product: products[index]),
           );
@@ -221,10 +259,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final cartProvider = Provider.of<CartProvider>(context);
 
-    final displayProducts = _realDbProducts ?? mockProducts;
-    final flowerProducts = displayProducts.where((p) => p.category.toLowerCase() == 'flower').toList();
-    final hamperProducts = displayProducts.where((p) => p.category.toLowerCase() == 'hamper').toList();
-    final featuredProducts = displayProducts.take(6).toList();
+    final displayProducts = _realDbProducts ?? [];
+    final bestSellerProducts = displayProducts.where((p) => p.tags.contains('bestseller')).toList();
+    final featuredProducts = displayProducts.where((p) => p.tags.contains('featured')).isNotEmpty
+        ? displayProducts.where((p) => p.tags.contains('featured')).toList()
+        : displayProducts.take(6).toList();
+    final bestSellers = bestSellerProducts.isNotEmpty
+        ? bestSellerProducts
+        : displayProducts.skip(featuredProducts.length).take(6).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -550,29 +592,29 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
 
-            const SizedBox(height: 16),
+            if (_isLoadingProducts || featuredProducts.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _buildSectionHeader('Featured Products', onViewAll: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const ProductListScreen(category: 'All', categoryDisplayName: 'Featured Products'),
+                  ),
+                );
+              }),
+              _buildHorizontalProductList(featuredProducts),
+            ],
 
-            // Featured This Week
-            _buildSectionHeader('Featured This Week', onViewAll: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const ProductListScreen(category: 'flower', categoryDisplayName: 'Featured Flowers'),
-                ),
-              );
-            }),
-            _buildHorizontalProductList(featuredProducts),
-
-            const SizedBox(height: 16),
-
-            // Newly Added / Best Sellers
-            _buildSectionHeader('Best Sellers', onViewAll: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const ProductListScreen(category: 'hamper', categoryDisplayName: 'Best Sellers'),
-                ),
-              );
-            }),
-            _buildHorizontalProductList(hamperProducts.isEmpty ? flowerProducts : hamperProducts),
+            if (_isLoadingProducts || bestSellers.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _buildSectionHeader('Best Sellers', onViewAll: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const ProductListScreen(category: 'All', categoryDisplayName: 'Best Sellers'),
+                  ),
+                );
+              }),
+              _buildHorizontalProductList(bestSellers),
+            ],
 
             const SizedBox(height: 24),
           ],

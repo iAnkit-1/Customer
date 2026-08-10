@@ -248,50 +248,59 @@ class _ProductCardState extends State<ProductCard> {
             // 3. Price & Rating Row
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Price
-                Row(
-                  children: [
-                    Text(
-                      '₹${product.price.toStringAsFixed(0)}',
-                      style: GoogleFonts.inter(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    if (product.originalPrice > product.price) ...[
-                      const SizedBox(width: 4),
+                // Price & Discount
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        '₹${product.originalPrice.toStringAsFixed(0)}',
+                        '₹${product.price.toStringAsFixed(0)}',
                         style: GoogleFonts.inter(
-                          fontSize: 10,
-                          decoration: TextDecoration.lineThrough,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${discount.round()}% OFF',
-                        style: GoogleFonts.inter(
-                          fontSize: 9,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF2E7D32),
+                          color: AppTheme.textPrimary,
                         ),
                       ),
+                      if (product.originalPrice > product.price) ...[
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            '₹${product.originalPrice.toStringAsFixed(0)}',
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 9.5,
+                              decoration: TextDecoration.lineThrough,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${discount.round()}%',
+                          style: GoogleFonts.inter(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2E7D32),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
+                const SizedBox(width: 2),
 
                 // Rating Badge (Dhani Green)
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_rounded, color: AppTheme.secondaryColor, size: 14),
-                    const SizedBox(width: 2),
+                    const Icon(Icons.star_rounded, color: AppTheme.secondaryColor, size: 13),
+                    const SizedBox(width: 1),
                     Text(
                       product.rating.toString(),
                       style: GoogleFonts.inter(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.secondaryColor,
                       ),

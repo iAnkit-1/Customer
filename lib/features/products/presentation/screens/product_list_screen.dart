@@ -61,7 +61,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
     {
       'id': 'pooja',
       'name': 'Pooja Items',
-      'image': 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?w=300&q=80',
+      'image': 'https://images.unsplash.com/photo-1534009502677-4e5080efa8c6?w=300&q=80',
     },
     {
       'id': 'daily',
@@ -193,7 +193,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
   Widget build(BuildContext context) {
     final cartProvider = Provider.of<CartProvider>(context);
 
-    final allProducts = _realDbProducts ?? mockProducts;
+    final allProducts = _realDbProducts ?? [];
     final String query = _searchController.text.toLowerCase().trim();
 
     List<Product> filteredProducts = allProducts.where((product) {

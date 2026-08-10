@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flower_studio/core/models/product.dart';
 
 class ApiService {
@@ -384,50 +385,38 @@ class ApiService {
       return _cachedProducts!;
     }
 
+    try {
+      debugPrint('[ApiService] Querying Firestore collection "products"...');
+      final snapshot = await FirebaseFirestore.instance.collection('products').get();
+      if (snapshot.docs.isNotEmpty) {
+        final products = snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList();
+        _cachedProducts = products;
+        debugPrint('[ApiService] Successfully loaded ${products.length} products directly from Firestore.');
+        return products;
+      }
+    } catch (fsErr) {
+      debugPrint('[ApiService Firestore direct query]: $fsErr, trying REST API fallback');
+    }
+
     final url = Uri.parse('$baseUrl/products');
     try {
       final response = await http.get(url).timeout(const Duration(seconds: 10));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final list = data['products'] as List<dynamic>? ?? [];
-        final parsedProducts = list.map((item) {
-          final rawAddons = item['addons'] as Map<String, dynamic>? ?? {};
-          final parsedAddons = rawAddons.map((k, v) => MapEntry(k, (v as num).toDouble()));
-
-          return Product(
-            id: item['id'] as String? ?? '',
-            hsnCode: item['hsnCode'] as String? ?? '',
-            barcode: item['barcode'] as String? ?? '',
-            sku: item['sku'] as String? ?? '',
-            title: item['title'] as String? ?? '',
-            description: item['description'] as String? ?? '',
-            mrp: (item['mrp'] as num? ?? 0.0).toDouble(),
-            salePrice: (item['salePrice'] as num? ?? 0.0).toDouble(),
-            discountPercentage: (item['discountPercentage'] as num? ?? 0.0).toDouble(),
-            ratings: (item['ratings'] as num? ?? 0.0).toDouble(),
-            reviewsCount: item['reviewsCount'] as int? ?? 0,
-            category: item['category'] as String? ?? '',
-            subCategory: item['subCategory'] as String? ?? '',
-            availability: item['availability'] as String? ?? 'available',
-            stock: (item['stock'] as num? ?? 0.0).toDouble(),
-            tags: List<String>.from(item['tags'] ?? []),
-            addons: parsedAddons,
-            occasions: List<String>.from(item['occasions'] ?? []),
-            images: List<String>.from(item['images'] ?? []),
-          );
-        }).toList();
+        final parsedProducts = list.map((item) => Product.fromMap(item as Map<String, dynamic>)).toList();
 
         _cachedProducts = parsedProducts;
         return parsedProducts;
       } else {
-        throw Exception('HTTP ${response.statusCode}: Failed to load products from Firestore');
+        throw Exception('HTTP ${response.statusCode}: Failed to load products from API');
       }
     } catch (e) {
-      debugPrint('fetchProductsFromDb error: $e');
+      debugPrint('fetchProductsFromDb REST error: $e');
       if (_cachedProducts != null && _cachedProducts!.isNotEmpty) {
         return _cachedProducts!;
       }
-      rethrow;
+      return [];
     }
   }
 

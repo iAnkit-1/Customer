@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 
 import 'package:flower_studio/core/services/pincode_service.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
@@ -35,12 +36,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   final List<Product> _selectedAddOns = [];
   final Map<String, int> _selectedAddOnQuantities = {};
+  List<Product> _allDbProducts = [];
 
   @override
   void initState() {
     super.initState();
     _galleryPageController = PageController();
     PincodeService.initialize();
+    _fetchDbProducts();
+  }
+
+  void _fetchDbProducts() async {
+    try {
+      final list = await ApiService.fetchProductsFromDb();
+      if (mounted) {
+        setState(() {
+          _allDbProducts = list;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
@@ -132,7 +146,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final List<Product> availableProducts = mockProducts.where((p) {
+            final List<Product> availableProducts = _allDbProducts.where((p) {
               final cat = p.category.toLowerCase();
               if (cat == 'daily' || cat == 'pooja' || cat == 'custom') return false;
               if (activeCategory == 'All') return true;
@@ -273,8 +287,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ? ((product.originalPrice - product.price) / product.originalPrice * 100)
         : 0;
 
-    final similarProducts = mockProducts.where((p) => p.id != product.id).take(2).toList();
-    final recommendedProducts = mockProducts.where((p) => p.id != product.id).skip(2).take(2).toList();
+    final sameCategoryProducts = _allDbProducts
+        .where((p) => p.id != product.id && p.category.toLowerCase() == product.category.toLowerCase())
+        .take(4)
+        .toList();
+    final similarProducts = sameCategoryProducts.isNotEmpty
+        ? sameCategoryProducts
+        : _allDbProducts.where((p) => p.id != product.id).take(4).toList();
+    final recommendedProducts = _allDbProducts
+        .where((p) => p.id != product.id && !similarProducts.contains(p))
+        .take(4)
+        .toList();
 
     final topPadding = MediaQuery.of(context).padding.top;
 
@@ -701,84 +724,88 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                if (similarProducts.isNotEmpty) ...[
+                  const SizedBox(height: 20),
 
-                // Explore Similar Items
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Explore Similar Items',
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                  // Explore Similar Items
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Explore Similar Items',
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'View all',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+                        Text(
+                          'View all',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // 2-Column Similar Items Grid
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: similarProducts.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.72,
-                  ),
-                  itemBuilder: (context, index) {
-                    return ProductCard(product: similarProducts[index]);
-                  },
-                ),
-
-                const SizedBox(height: 20),
-
-                // Recommended For You
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Recommended For You',
-                    style: GoogleFonts.inter(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
-                // 2-Column Recommended Items Grid
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: recommendedProducts.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.72,
+                  // 2-Column Similar Items Grid
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: similarProducts.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.72,
+                    ),
+                    itemBuilder: (context, index) {
+                      return ProductCard(product: similarProducts[index]);
+                    },
                   ),
-                  itemBuilder: (context, index) {
-                    return ProductCard(product: recommendedProducts[index]);
-                  },
-                ),
+                ],
+
+                if (recommendedProducts.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+
+                  // Recommended For You
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'Recommended For You',
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // 2-Column Recommended Items Grid
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: recommendedProducts.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.72,
+                    ),
+                    itemBuilder: (context, index) {
+                      return ProductCard(product: recommendedProducts[index]);
+                    },
+                  ),
+                ],
               ],
             ),
           ),

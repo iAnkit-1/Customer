@@ -6,6 +6,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/home/presentation/screens/home_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 import 'package:flower_studio/features/reminders/presentation/screens/reminder_screen.dart';
+import 'package:flower_studio/features/checkout/presentation/screens/my_orders_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/account_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
