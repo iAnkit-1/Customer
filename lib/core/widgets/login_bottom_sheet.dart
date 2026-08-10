@@ -788,6 +788,7 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
         clientId: kIsWeb
             ? '985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com'
             : null,
+        serverClientId: '985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com',
         scopes: const <String>['email'],
       );
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
@@ -897,6 +898,8 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
           errorMsg = 'Google Web Client ID is required for Chrome/Web. Add your Google Client ID tag in web/index.html.';
         } else if (errorMsg.contains('people.googleapis.com') || errorMsg.contains('People API')) {
           errorMsg = 'People API is disabled in Google Cloud Console. Enable it at console.developers.google.com.';
+        } else if (errorMsg.contains('10') || errorMsg.contains('ApiException') || errorMsg.contains('Api10')) {
+          errorMsg = 'Google Sign-In configuration error (ApiException: 10). Verify that the Play Store App Signing SHA-1 and Support Email are configured in Firebase Console.';
         }
 
         messenger.showSnackBar(

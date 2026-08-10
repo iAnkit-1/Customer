@@ -29,7 +29,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBnHersxDmLr9hQjek8HaK7HZKl9njPWyo',
-    appId: '1:985738277825:android:1c50852b905f385faa7540',
+    appId: '1:985738277825:android:adc95da409a9325caa7540',
     messagingSenderId: '985738277825',
     projectId: 'flower-studio-37861',
     storageBucket: 'flower-studio-37861.firebasestorage.app',
