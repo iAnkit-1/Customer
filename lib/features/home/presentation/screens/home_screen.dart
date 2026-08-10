@@ -87,7 +87,6 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   List<Product>? _realDbProducts;
-  bool _isLoadingRealDbProducts = true;
 
   @override
   void initState() {
@@ -101,16 +100,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           _realDbProducts = products;
-          _isLoadingRealDbProducts = false;
         });
       }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoadingRealDbProducts = false;
-        });
-      }
-    }
+    } catch (_) {}
   }
 
   @override

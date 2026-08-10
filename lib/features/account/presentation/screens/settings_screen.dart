@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
-import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/account/presentation/screens/delete_account_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -20,9 +19,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cartProvider = Provider.of<CartProvider>(context);
-    final isLoggedIn = cartProvider.isLoggedIn;
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F7),
       appBar: AppBar(

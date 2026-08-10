@@ -98,7 +98,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       final List<Map<String, dynamic>> loadedOrders = [];
 
       for (var doc in snapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         data['id'] = doc.id;
         loadedOrders.add(data);
       }
@@ -159,15 +159,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           _isLoading = false;
         });
       }
-    }
-  }
-
-  Future<void> _loadOrders() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      _setupRealtimeOrderListener(user.uid);
-    } else {
-      _loadOrdersFallback();
     }
   }
 

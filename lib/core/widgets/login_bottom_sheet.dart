@@ -156,11 +156,6 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
     _webConfirmationResult = null;
   }
 
-  void _resetVerificationState() {
-    _verificationId = null;
-    _webConfirmationResult = null;
-  }
-
   String _getFirebaseErrorMessage(
     FirebaseAuthException error, {
     required bool isWeb,

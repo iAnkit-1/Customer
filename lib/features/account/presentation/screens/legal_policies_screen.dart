@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/account/presentation/screens/privacy_policy_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/terms_conditions_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/refund_policy_screen.dart';

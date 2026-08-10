@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
-import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/checkout_details_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 

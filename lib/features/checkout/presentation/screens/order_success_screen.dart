@@ -3,8 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
-import 'package:flower_studio/features/home/presentation/screens/home_screen.dart';
-import 'package:flower_studio/features/checkout/presentation/screens/my_orders_screen.dart';
 
 class OrderSuccessScreen extends StatefulWidget {
   final String databaseOrderId;

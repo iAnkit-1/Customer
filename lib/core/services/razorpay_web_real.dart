@@ -1,5 +1,7 @@
 // ignore: avoid_web_libraries_in_flutter
-import 'dart:js';
+import 'dart:js_interop';
+// ignore: avoid_web_libraries_in_flutter
+import 'dart:js_interop_unsafe';
 
 void openRazorpayWebCheckout({
   required String keyId,
@@ -11,38 +13,52 @@ void openRazorpayWebCheckout({
   required Function(String paymentId, String rpOrderId, String signature) onSuccess,
   required Function(String error) onFailure,
 }) {
-  final options = {
-    'key': keyId,
-    'amount': amountInPaisa,
-    'currency': 'INR',
-    'name': 'Flower Studio',
-    'description': 'Luxurious Blooms Payment Receipt $orderId',
-    'order_id': razorpayOrderId,
-    'prefill': {
-      'contact': recipientPhone,
-      'name': recipientName,
-    },
-    'theme': {
-      'color': '#6E0D25',
-    },
-    'handler': allowInterop((response) {
-      final paymentId = (response['razorpay_payment_id'] ?? '').toString();
-      final rpOrderId = (response['razorpay_order_id'] ?? razorpayOrderId).toString();
-      final signature = (response['razorpay_signature'] ?? '').toString();
+  final options = JSObject();
+  options.setProperty('key'.toJS, keyId.toJS);
+  options.setProperty('amount'.toJS, amountInPaisa.toJS);
+  options.setProperty('currency'.toJS, 'INR'.toJS);
+  options.setProperty('name'.toJS, 'Flower Studio'.toJS);
+  options.setProperty('description'.toJS, 'Luxurious Blooms Payment Receipt $orderId'.toJS);
+  options.setProperty('order_id'.toJS, razorpayOrderId.toJS);
+
+  final prefill = JSObject();
+  prefill.setProperty('contact'.toJS, recipientPhone.toJS);
+  prefill.setProperty('name'.toJS, recipientName.toJS);
+  options.setProperty('prefill'.toJS, prefill);
+
+  final theme = JSObject();
+  theme.setProperty('color'.toJS, '#6E0D25'.toJS);
+  options.setProperty('theme'.toJS, theme);
+
+  options.setProperty(
+    'handler'.toJS,
+    ((JSObject response) {
+      final pid = response.getProperty('razorpay_payment_id'.toJS);
+      final rpid = response.getProperty('razorpay_order_id'.toJS);
+      final sig = response.getProperty('razorpay_signature'.toJS);
+
+      final paymentId = pid != null ? (pid as JSString).toDart : '';
+      final rpOrderId = rpid != null ? (rpid as JSString).toDart : razorpayOrderId;
+      final signature = sig != null ? (sig as JSString).toDart : '';
+
       onSuccess(paymentId, rpOrderId, signature);
-    }),
-    'modal': {
-      'ondismiss': allowInterop(() {
-        onFailure('Payment cancelled by user.');
-      }),
-    }
-  };
+    }).toJS,
+  );
+
+  final modal = JSObject();
+  modal.setProperty(
+    'ondismiss'.toJS,
+    (() {
+      onFailure('Payment cancelled by user.');
+    }).toJS,
+  );
+  options.setProperty('modal'.toJS, modal);
 
   try {
-    final rzpClass = context['Razorpay'];
-    if (rzpClass != null) {
-      final rzpInstance = JsObject(rzpClass, [JsObject.jsify(options)]);
-      rzpInstance.callMethod('open', []);
+    final rzpConstructor = globalContext.getProperty('Razorpay'.toJS) as JSFunction?;
+    if (rzpConstructor != null) {
+      final rzpInstance = rzpConstructor.callAsConstructor<JSObject>(options);
+      rzpInstance.callMethod('open'.toJS);
     } else {
       onFailure('Razorpay Checkout JS script not loaded.');
     }

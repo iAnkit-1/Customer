@@ -8,7 +8,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/my_orders_screen.dart';
 import 'package:flower_studio/features/wholesale/presentation/screens/wholesale_screen.dart';
-import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
+
 
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/features/account/presentation/screens/about_us_screen.dart';

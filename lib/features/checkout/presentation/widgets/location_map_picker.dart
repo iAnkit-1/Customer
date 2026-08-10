@@ -225,9 +225,6 @@ class _LocationMapPickerState extends State<LocationMapPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final viewportHeight = size.height * 0.55;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
