@@ -7,43 +7,6 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:985738277825:android:1c50852b905f385faa7540",
-        "android_client_info": {
-          "package_name": "com.flowerstudio.flower_studio"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "985738277825-nkc8hta86m84dq1eft0c4puvgqeil5gj.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.flowerstudio.flower_studio",
-            "certificate_hash": "99e16c33d4cc57d3f1b752ee2941d34c2c5313cc"
-          }
-        },
-        {
-          "client_id": "985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBnHersxDmLr9hQjek8HaK7HZKl9njPWyo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "985738277825-v5g3unjk0rinoi7uosandg68c9qf5mnd.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:985738277825:android:adc95da409a9325caa7540",
         "android_client_info": {
           "package_name": "com.flowerstudiobypushpraj.app"
@@ -59,11 +22,11 @@
           }
         },
         {
-          "client_id": "985738277825-oa4kopagebd2ret4ahsrpndk94m77pja.apps.googleusercontent.com",
+          "client_id": "985738277825-qf3mmfr9k2anpk9rcf2rq1lgko3uqucd.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.flowerstudiobypushpraj.app",
-            "certificate_hash": "4925c64f8abfbaff5cc91731861419806758c11f"
+            "certificate_hash": "3529970324e34cebb4280098573dbd31f33ba287"
           }
         },
         {

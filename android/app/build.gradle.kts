@@ -11,7 +11,6 @@ if (keystorePropertiesFile.exists()) {
 plugins {
     id("com.android.application")
 
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 
     id("com.google.gms.google-services")
@@ -29,29 +28,14 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storePassword = keystoreProperties.getProperty("storePassword")
 
-                val storeFilePath = keystoreProperties.getProperty("storeFile")
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
 
-                storeFile = if (storeFilePath != null) {
-                    val directFile = file(storeFilePath)
-                    val rootFile = rootProject.file(storeFilePath)
-                    val appFile = file("upload-keystore.jks")
-                    val appSubFile = rootProject.file("app/upload-keystore.jks")
-                    when {
-                        rootFile.exists() -> rootFile
-                        directFile.exists() -> directFile
-                        appFile.exists() -> appFile
-                        appSubFile.exists() -> appSubFile
-                        else -> rootFile
-                    }
-                } else {
-                    null
-                }
-
-                storePassword = keystoreProperties.getProperty("storePassword")
+            if (storeFilePath != null) {
+                storeFile = rootProject.file(storeFilePath)
             }
         }
     }
@@ -66,9 +50,7 @@ android {
 
     buildTypes {
         release {
-            // IMPORTANT:
-            // Production release builds MUST use the release keystore.
-            // There is intentionally NO debug-signing fallback.
+            // Production release builds use the release/upload keystore.
             signingConfig = signingConfigs.getByName("release")
 
             isMinifyEnabled = false
@@ -89,7 +71,7 @@ kotlin {
 }
 
 dependencies {
-    // Import the BoM for the Firebase platform
+    // Firebase BoM
     implementation(platform("com.google.firebase:firebase-bom:34.16.0"))
 
     // Firebase Cloud Firestore
