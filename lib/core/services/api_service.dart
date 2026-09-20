@@ -10,6 +10,21 @@ class ApiService {
     return 'https://flower-studio-phi.vercel.app/api';
   }
 
+  /// Formats/resolves product image URLs so that direct raw R2 S3 endpoints
+  /// are automatically routed through the public endpoint / backend image proxy.
+  static String resolveImageUrl(String url) {
+    if (url.isEmpty) return url;
+    if (url.startsWith('data:image')) return url;
+    if (url.contains('.r2.cloudflarestorage.com')) {
+      final keyIndex = url.indexOf('product-images');
+      if (keyIndex != -1) {
+        final key = url.substring(keyIndex).split('?').first;
+        return '$baseUrl/products/images/$key';
+      }
+    }
+    return url;
+  }
+
   /// Send Mobile OTP via Backend/Firestore
   static Future<Map<String, dynamic>> sendOtp(String phoneNumber) async {
     final url = Uri.parse('$baseUrl/auth/send-otp');

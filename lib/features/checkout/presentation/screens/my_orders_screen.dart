@@ -446,7 +446,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(10),
                                           child: Image.network(
-                                            firstItemImage,
+                                            ApiService.resolveImageUrl(firstItemImage),
                                             width: 72,
                                             height: 72,
                                             fit: BoxFit.cover,
@@ -943,7 +943,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
                                   child: Image.network(
-                                    itemImg,
+                                    ApiService.resolveImageUrl(itemImg),
                                     width: 76,
                                     height: 76,
                                     fit: BoxFit.cover,
@@ -1053,7 +1053,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
                                         child: Image.network(
-                                          addOnImg,
+                                          ApiService.resolveImageUrl(addOnImg),
                                           width: 50,
                                           height: 50,
                                           fit: BoxFit.cover,

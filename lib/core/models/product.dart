@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/api_service.dart';
 
 class Product {
   final String id;
@@ -59,9 +60,11 @@ class Product {
 
     List<String> parsedImages = [];
     if (data['images'] is List) {
-      parsedImages = List<String>.from(data['images'] as List);
+      parsedImages = (data['images'] as List)
+          .map((img) => ApiService.resolveImageUrl(img.toString()))
+          .toList();
     } else if (data['imageUrl'] != null && data['imageUrl'].toString().isNotEmpty) {
-      parsedImages = [data['imageUrl'].toString()];
+      parsedImages = [ApiService.resolveImageUrl(data['imageUrl'].toString())];
     }
 
     return Product(
@@ -120,13 +123,13 @@ class Product {
   double get price => salePrice;
   double get originalPrice => mrp > 0 ? mrp : salePrice;
   double get rating => ratings;
-  String get imageUrl => images.isNotEmpty ? images[0] : '';
+  String get imageUrl => images.isNotEmpty ? ApiService.resolveImageUrl(images[0]) : '';
   bool get isSameDayDelivery => tags.contains('same day delivery');
   String get deliverySpeedText => isSameDayDelivery ? '60 Min Delivery' : 'Standard Delivery';
   int get discountPercent => discountPercentage.round();
 
   List<String> get displayImages {
-    if (images.isNotEmpty) return images;
+    if (images.isNotEmpty) return images.map(ApiService.resolveImageUrl).toList();
     return [];
   }
 }

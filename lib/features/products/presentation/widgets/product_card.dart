@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
@@ -371,7 +372,7 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
       },
       itemBuilder: (context, index) {
         return Image.network(
-          widget.imageUrls[index],
+          ApiService.resolveImageUrl(widget.imageUrls[index]),
           fit: BoxFit.cover,
           errorBuilder: (c, e, s) => const Center(
             child: Icon(Icons.image_not_supported_outlined, color: Colors.grey),

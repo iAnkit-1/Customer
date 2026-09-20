@@ -515,7 +515,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             color: Colors.white,
 
                             child: Image.network(
-                              displayImages[index],
+                              ApiService.resolveImageUrl(displayImages[index]),
 
                               // IMPORTANT:
                               // NEVER use BoxFit.cover here.
@@ -623,7 +623,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 12,
                               ),
                               child: Image.network(
-                                displayImages[index],
+                                ApiService.resolveImageUrl(displayImages[index]),
                                 fit: BoxFit.cover,
                                 errorBuilder:
                                     (context, error, stackTrace) {
@@ -1719,7 +1719,7 @@ class _FullScreenImageViewerState
                       tag:
                           'product-image-full-$index',
                       child: Image.network(
-                        widget.images[index],
+                        ApiService.resolveImageUrl(widget.images[index]),
 
                         // Full image without cropping.
                         fit: BoxFit.contain,
