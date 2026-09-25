@@ -12,6 +12,7 @@ import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
@@ -445,12 +446,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                         // First item image
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(10),
-                                          child: Image.network(
-                                            ApiService.resolveImageUrl(firstItemImage),
+                                          child: AppCachedImage(
+                                            imageUrl: firstItemImage,
                                             width: 72,
                                             height: 72,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (c, e, s) => Container(
+                                            errorWidget: Container(
                                               width: 72,
                                               height: 72,
                                               color: Colors.grey.shade100,
@@ -942,12 +943,12 @@ class OrderDetailsScreen extends StatelessWidget {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
-                                  child: Image.network(
-                                    ApiService.resolveImageUrl(itemImg),
+                                  child: AppCachedImage(
+                                    imageUrl: itemImg,
                                     width: 76,
                                     height: 76,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (c, e, s) => Container(
+                                    errorWidget: Container(
                                       width: 76,
                                       height: 76,
                                       color: Colors.grey.shade100,
@@ -1052,12 +1053,12 @@ class OrderDetailsScreen extends StatelessWidget {
                                     children: [
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
-                                        child: Image.network(
-                                          ApiService.resolveImageUrl(addOnImg),
+                                        child: AppCachedImage(
+                                          imageUrl: addOnImg,
                                           width: 50,
                                           height: 50,
                                           fit: BoxFit.cover,
-                                          errorBuilder: (c, e, s) => Container(width: 50, height: 50, color: Colors.grey.shade100, child: const Icon(Icons.image, size: 16)),
+                                          errorWidget: Container(width: 50, height: 50, color: Colors.grey.shade100, child: const Icon(Icons.image, size: 16)),
                                         ),
                                       ),
                                       const SizedBox(width: 10),

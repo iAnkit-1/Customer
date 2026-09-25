@@ -7,7 +7,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
-
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 
@@ -40,7 +40,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final List<Product> _selectedAddOns = [];
   final Map<String, int> _selectedAddOnQuantities = {};
 
-  List<Product> _allDbProducts = [];
+  List<Product> _allDbProducts = ApiService.cachedProducts ?? [];
 
   @override
   void initState() {
@@ -49,7 +49,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     _galleryPageController = PageController();
 
     PincodeService.initialize();
-    _fetchDbProducts();
+    if (_allDbProducts.isEmpty) {
+      _fetchDbProducts();
+    }
   }
 
   void _fetchDbProducts() async {
@@ -514,50 +516,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             // awkward when using BoxFit.contain.
                             color: Colors.white,
 
-                            child: Image.network(
-                              ApiService.resolveImageUrl(displayImages[index]),
-
-                              // IMPORTANT:
-                              // NEVER use BoxFit.cover here.
-                              //
-                              // BoxFit.contain guarantees that the
-                              // COMPLETE image is visible.
+                            child: AppCachedImage(
+                              imageUrl: displayImages[index],
                               fit: BoxFit.contain,
-
                               width: double.infinity,
                               height: imageHeight,
-
-                              errorBuilder:
-                                  (context, error, stackTrace) {
-                                return Container(
-                                  color: Colors.grey.shade100,
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons
-                                          .image_not_supported_outlined,
-                                      size: 50,
-                                      color: Colors.grey,
-                                    ),
+                              errorWidget: Container(
+                                color: Colors.grey.shade100,
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.image_not_supported_outlined,
+                                    size: 50,
+                                    color: Colors.grey,
                                   ),
-                                );
-                              },
-
-                              loadingBuilder:
-                                  (context,
-                                      child,
-                                      loadingProgress) {
-                                if (loadingProgress == null) {
-                                  return child;
-                                }
-
-                                return Container(
-                                  color: Colors.grey.shade100,
-                                  child: const Center(
-                                    child:
-                                        CircularProgressIndicator(),
-                                  ),
-                                );
-                              },
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -622,17 +595,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   BorderRadius.circular(
                                 12,
                               ),
-                              child: Image.network(
-                                ApiService.resolveImageUrl(displayImages[index]),
+                              child: AppCachedImage(
+                                imageUrl: displayImages[index],
                                 fit: BoxFit.cover,
-                                errorBuilder:
-                                    (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons
-                                        .image_not_supported_outlined,
-                                    color: Colors.grey,
-                                  );
-                                },
+                                errorWidget: const Icon(
+                                  Icons
+                                      .image_not_supported_outlined,
+                                  color: Colors.grey,
+                                ),
                               ),
                             ),
                           ),
@@ -1718,43 +1688,18 @@ class _FullScreenImageViewerState
                     child: Hero(
                       tag:
                           'product-image-full-$index',
-                      child: Image.network(
-                        ApiService.resolveImageUrl(widget.images[index]),
-
-                        // Full image without cropping.
+                      child: AppCachedImage(
+                        imageUrl: widget.images[index],
                         fit: BoxFit.contain,
-
                         width: double.infinity,
                         height: double.infinity,
-
-                        errorBuilder:
-                            (context, error, stackTrace) {
-                          return const Center(
-                            child: Icon(
-                              Icons
-                                  .image_not_supported_outlined,
-                              color: Colors.white54,
-                              size: 60,
-                            ),
-                          );
-                        },
-
-                        loadingBuilder:
-                            (context,
-                                child,
-                                loadingProgress) {
-                          if (loadingProgress ==
-                              null) {
-                            return child;
-                          }
-
-                          return const Center(
-                            child:
-                                CircularProgressIndicator(
-                              color: Colors.white,
-                            ),
-                          );
-                        },
+                        errorWidget: const Center(
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color: Colors.white54,
+                            size: 60,
+                          ),
+                        ),
                       ),
                     ),
                   ),

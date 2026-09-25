@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/razorpay_web_helper.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/order_success_screen.dart';
 import 'package:flower_studio/features/checkout/presentation/widgets/checkout_header.dart';
@@ -553,10 +554,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       width: 56,
                       height: 56,
                       color: Colors.grey.shade100,
-                      child: Image.network(
-                        product.imageUrl,
+                      child: AppCachedImage(
+                        imageUrl: product.imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (c, e, s) => const Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 24),
+                        errorWidget: const Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 24),
                       ),
                     ),
                   ),
@@ -983,11 +984,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget _buildNetworkLogo(String url) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4.0),
-      child: Image.network(
-        url,
+      child: AppCachedImage(
+        imageUrl: url,
         height: 16,
         fit: BoxFit.contain,
-        errorBuilder: (c, e, s) => const SizedBox.shrink(),
+        errorWidget: const SizedBox.shrink(),
       ),
     );
   }

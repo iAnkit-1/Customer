@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 
 class ReminderScreen extends StatefulWidget {
   final VoidCallback? onShopRequested;
@@ -265,8 +266,8 @@ class _ReminderScreenState extends State<ReminderScreen> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(14),
-                              child: Image.network(
-                                item['image']!,
+                              child: AppCachedImage(
+                                imageUrl: item['image']!,
                                 width: 56,
                                 height: 56,
                                 fit: BoxFit.cover,

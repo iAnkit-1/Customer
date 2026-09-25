@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 
 void showLoginBottomSheet(
   BuildContext context, {
@@ -1000,25 +1001,19 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
                 return ClipRRect(
                   borderRadius:
                       BorderRadius.circular(12),
-                  child: Image.network(
-                    _gridImages[index],
+                  child: AppCachedImage(
+                    imageUrl: _gridImages[index],
                     fit: BoxFit.cover,
-                    errorBuilder: (
-                      context,
-                      error,
-                      stackTrace,
-                    ) {
-                      return Container(
+                    errorWidget: Container(
+                      color:
+                          Colors.grey.shade200,
+                      child:
+                          const Icon(
+                        Icons.local_florist,
                         color:
-                            Colors.grey.shade200,
-                        child:
-                            const Icon(
-                          Icons.local_florist,
-                          color:
-                              AppTheme.primaryColor,
-                        ),
-                      );
-                    },
+                            AppTheme.primaryColor,
+                      ),
+                    ),
                   ),
                 );
               },
@@ -1336,11 +1331,11 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.network(
-                      'https://lh3.googleusercontent.com/COxitdu2Yi10P_aJl85qODOi04CNEo9aSUXfdSLwGLOIgBkMsoBxuhvP85luFY7v1Bo=w300',
+                    AppCachedImage(
+                      imageUrl: 'https://lh3.googleusercontent.com/COxitdu2Yi10P_aJl85qODOi04CNEo9aSUXfdSLwGLOIgBkMsoBxuhvP85luFY7v1Bo=w300',
                       width: 22,
                       height: 22,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
+                      errorWidget: const Icon(
                         Icons.g_mobiledata_rounded,
                         size: 28,
                         color: Colors.red,

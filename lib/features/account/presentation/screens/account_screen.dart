@@ -11,6 +11,7 @@ import 'package:flower_studio/features/wholesale/presentation/screens/wholesale_
 
 
 import 'package:flower_studio/core/services/api_service.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/account/presentation/screens/about_us_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/settings_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/legal_policies_screen.dart';
@@ -364,12 +365,12 @@ class _AccountScreenState extends State<AccountScreen> {
                       borderRadius: BorderRadius.circular(16),
                       child: Stack(
                         children: [
-                          Image.network(
-                            'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?w=600&q=80',
+                          AppCachedImage(
+                            imageUrl: 'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?w=600&q=80',
                             fit: BoxFit.cover,
                             width: double.infinity,
                             height: double.infinity,
-                            errorBuilder: (c, e, s) => Container(
+                            errorWidget: Container(
                               color: const Color(0xFFFBC4D4),
                             ),
                           ),

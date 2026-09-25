@@ -6,6 +6,7 @@ import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/core/services/api_service.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
 import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
@@ -98,7 +99,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
     _searchController = TextEditingController(text: widget.initialSearchQuery ?? '');
     _selectedCategory = widget.category.isEmpty ? 'All' : widget.category;
     _selectedFilterTag = widget.filterTag;
-    _fetchProducts();
+    
+    // Check if products are already cached in memory
+    final cached = ApiService.cachedProducts;
+    if (cached != null && cached.isNotEmpty) {
+      _realDbProducts = cached;
+      _isLoading = false;
+    } else {
+      _isLoading = true;
+      _fetchProducts();
+    }
   }
 
   void _fetchProducts() async {
@@ -631,10 +641,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     : [],
               ),
               child: ClipOval(
-                child: Image.network(
-                  cat['image']!,
+                child: AppCachedImage(
+                  imageUrl: cat['image']!,
                   fit: BoxFit.cover,
-                  errorBuilder: (c, e, s) => Container(
+                  errorWidget: Container(
                     color: AppTheme.lightPinkBackground,
                     child: const Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 24),
                   ),

@@ -8,6 +8,7 @@ import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
 class ProductCard extends StatefulWidget {
@@ -371,12 +372,9 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
         });
       },
       itemBuilder: (context, index) {
-        return Image.network(
-          ApiService.resolveImageUrl(widget.imageUrls[index]),
+        return AppCachedImage(
+          imageUrl: widget.imageUrls[index],
           fit: BoxFit.cover,
-          errorBuilder: (c, e, s) => const Center(
-            child: Icon(Icons.image_not_supported_outlined, color: Colors.grey),
-          ),
         );
       },
     );

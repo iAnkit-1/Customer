@@ -242,6 +242,14 @@ class ApiService {
   }
 
   static List<Product>? _cachedProducts;
+  static Future<List<Product>>? _pendingFetchFuture;
+
+  static List<Product>? get cachedProducts => _cachedProducts;
+
+  static void invalidateProductsCache() {
+    _cachedProducts = null;
+    _pendingFetchFuture = null;
+  }
 
   /// Create order on Backend
   static Future<Map<String, dynamic>> createOrder({
@@ -393,13 +401,27 @@ class ApiService {
     }
   }
 
-  /// Fetch all products from database with fallback handling and in-memory caching
+  /// Fetch all products from database with fallback handling, deduplication and in-memory caching
   static Future<List<Product>> fetchProductsFromDb({bool forceRefresh = false}) async {
     if (!forceRefresh && _cachedProducts != null && _cachedProducts!.isNotEmpty) {
-      debugPrint('[ApiService Cache] Returning cached products list (${_cachedProducts!.length} items)');
+      debugPrint('[ApiService Cache] Instant return of cached products (${_cachedProducts!.length} items)');
       return _cachedProducts!;
     }
 
+    if (!forceRefresh && _pendingFetchFuture != null) {
+      return _pendingFetchFuture!;
+    }
+
+    _pendingFetchFuture = _performFetchProducts();
+    try {
+      final res = await _pendingFetchFuture!;
+      return res;
+    } finally {
+      _pendingFetchFuture = null;
+    }
+  }
+
+  static Future<List<Product>> _performFetchProducts() async {
     try {
       debugPrint('[ApiService] Querying Firestore collection "products"...');
       final snapshot = await FirebaseFirestore.instance.collection('products').get();

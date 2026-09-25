@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/checkout_details_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
@@ -376,12 +377,12 @@ class _CartScreenState extends State<CartScreen> {
                                       // Image
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(
-                                          item.product.imageUrl,
+                                        child: AppCachedImage(
+                                          imageUrl: item.product.imageUrl,
                                           width: 80,
                                           height: 80,
                                           fit: BoxFit.cover,
-                                          errorBuilder: (c, e, s) => Container(
+                                          errorWidget: Container(
                                             color: Colors.grey.shade200,
                                             width: 80,
                                             height: 80,
@@ -530,12 +531,12 @@ class _CartScreenState extends State<CartScreen> {
                                             children: [
                                               ClipRRect(
                                                 borderRadius: BorderRadius.circular(10),
-                                                child: Image.network(
-                                                  addOn.product.imageUrl,
+                                                child: AppCachedImage(
+                                                  imageUrl: addOn.product.imageUrl,
                                                   width: 80,
                                                   height: 80,
                                                   fit: BoxFit.cover,
-                                                  errorBuilder: (c, e, s) => Container(
+                                                  errorWidget: Container(
                                                     color: Colors.grey.shade200,
                                                     width: 80,
                                                     height: 80,
@@ -1101,8 +1102,8 @@ class _CartScreenState extends State<CartScreen> {
                                       )
                                     : ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
-                                        child: Image.network(
-                                          card['image'],
+                                        child: AppCachedImage(
+                                          imageUrl: card['image'] as String,
                                           fit: BoxFit.cover,
                                           width: double.infinity,
                                           height: double.infinity,
@@ -1371,8 +1372,8 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
                               )
                             : ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
-                                child: Image.network(
-                                  card['image'],
+                                child: AppCachedImage(
+                                  imageUrl: card['image'] as String,
                                   fit: BoxFit.cover,
                                 ),
                               ),

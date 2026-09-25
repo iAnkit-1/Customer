@@ -6,6 +6,7 @@ import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/core/services/api_service.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/account_screen.dart';
@@ -24,9 +25,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pageController = PageController();
   int _activeBannerIndex = 0;
-
-  // In-memory static cache to avoid refetching every time home page loads
-  static List<Product>? _cachedHomeProducts;
 
   final List<Map<String, String>> _categories = [
     {
@@ -103,9 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _initProducts() {
-    // If we already have products in memory cache, show them immediately without refetching
-    if (_cachedHomeProducts != null && _cachedHomeProducts!.isNotEmpty) {
-      _realDbProducts = _cachedHomeProducts;
+    // If ApiService already has products cached, display them instantly
+    final cached = ApiService.cachedProducts;
+    if (cached != null && cached.isNotEmpty) {
+      _realDbProducts = cached;
       _isLoadingProducts = false;
     } else {
       _fetchRealProducts();
@@ -114,11 +113,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _fetchRealProducts({bool forceRefresh = false}) async {
     try {
-      if (forceRefresh) {
+      if (forceRefresh || _realDbProducts == null) {
         setState(() => _isLoadingProducts = true);
       }
       final products = await ApiService.fetchProductsFromDb(forceRefresh: forceRefresh);
-      _cachedHomeProducts = products;
       if (mounted) {
         setState(() {
           _realDbProducts = products;
@@ -128,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _realDbProducts = _cachedHomeProducts ?? [];
+          _realDbProducts = ApiService.cachedProducts ?? [];
           _isLoadingProducts = false;
         });
       }
@@ -179,10 +177,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.network(
-                cat['image']!,
+              child: AppCachedImage(
+                imageUrl: cat['image']!,
                 fit: BoxFit.cover,
-                errorBuilder: (c, e, s) => const Icon(Icons.local_florist, color: AppTheme.primaryColor),
+                errorWidget: const Icon(Icons.local_florist, color: AppTheme.primaryColor),
               ),
             ),
           ),
@@ -677,8 +675,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             flex: 45,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(18),
-                              child: Image.network(
-                                banner['image']!,
+                              child: AppCachedImage(
+                                imageUrl: banner['image']!,
                                 fit: BoxFit.cover,
                                 height: double.infinity,
                               ),

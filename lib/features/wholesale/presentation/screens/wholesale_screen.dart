@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 
@@ -186,8 +187,8 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
                   ),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.network(
-                      'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
+                    child: const AppCachedImage(
+                      imageUrl: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
                       width: 90,
                       height: 90,
                       fit: BoxFit.cover,
@@ -269,8 +270,8 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.network(
-                        cat['image']!,
+                      child: AppCachedImage(
+                        imageUrl: cat['image']!,
                         width: 60,
                         height: 60,
                         fit: BoxFit.cover,
@@ -381,8 +382,8 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
                   ),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.network(
-                      'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
+                    child: const AppCachedImage(
+                      imageUrl: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
