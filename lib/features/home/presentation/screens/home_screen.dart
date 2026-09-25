@@ -32,17 +32,17 @@ class _HomeScreenState extends State<HomeScreen> {
     {
       'id': 'flower',
       'name': 'Flowers',
-      'image': 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
+      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
     },
     {
       'id': 'hamper',
       'name': 'Hampers',
-      'image': 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&q=80',
+      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
     },
     {
       'id': 'plants',
       'name': 'Plants',
-      'image': 'https://images.unsplash.com/photo-1463936575829-25148e1db1b8?w=300&q=80',
+      'image': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
     },
     {
       'id': 'cake',
@@ -52,12 +52,12 @@ class _HomeScreenState extends State<HomeScreen> {
     {
       'id': 'jewellery',
       'name': 'Floral Jewellery',
-      'image': 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&q=80',
+      'image': 'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
     },
     {
       'id': 'pooja',
       'name': 'Pooja Items',
-      'image': 'https://images.unsplash.com/photo-1534009502677-4e5080efa8c6?w=300&q=80',
+      'image': 'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
     },
     {
       'id': 'daily',
@@ -73,10 +73,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<Map<String, String>> _banners = [
     {
+      'title': 'Luxury Hampers',
+      'highlight': 'Curated Gifts',
+      'subtitle': 'Chocolates, Cakes & Blooms',
+      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
+    },
+    {
       'title': 'Make Every Moment',
       'highlight': 'Extra Special',
       'subtitle': 'With Fresh Luxury Flowers',
-      'image': 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=600&q=80',
+      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
     },
     {
       'title': 'Midnight Delivery',
@@ -84,12 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'subtitle': 'Delivered at 12:00 AM sharp',
       'image': 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?w=600&q=80',
     },
-    {
-      'title': 'Luxury Hampers',
-      'highlight': 'Curated Gifts',
-      'subtitle': 'Chocolates, Cakes & Blooms',
-      'image': 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&q=80',
-    },
+
   ];
 
   List<Product>? _realDbProducts;
@@ -205,80 +206,68 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildSectionHeader(
     String title, {
     String? subtitle,
-    IconData? icon,
     VoidCallback? onViewAll,
   }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (icon != null) ...[
-            Container(
-              padding: const EdgeInsets.all(6),
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: AppTheme.primaryColor),
-            ),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
                   title,
                   style: GoogleFonts.inter(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.textPrimary,
                     letterSpacing: -0.2,
                   ),
                 ),
-                if (subtitle != null && subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: AppTheme.textSecondary,
-                      fontWeight: FontWeight.w400,
+              ),
+              if (onViewAll != null)
+                GestureDetector(
+                  onTap: onViewAll,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentPink.withOpacity(0.35),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'View all',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.primaryColor),
+                      ],
+                    ),
                   ),
-                ],
-              ],
-            ),
+                ),
+            ],
           ),
-          if (onViewAll != null)
-            GestureDetector(
-              onTap: onViewAll,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentPink.withOpacity(0.35),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'View all',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.primaryColor),
-                  ],
-                ),
+          if (subtitle != null && subtitle.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.w400,
+                height: 1.3,
               ),
             ),
+          ],
         ],
       ),
     );
@@ -419,13 +408,8 @@ class _HomeScreenState extends State<HomeScreen> {
         .where((p) => p.category.toLowerCase().contains('pooja') || p.category.toLowerCase() == 'puja')
         .toList();
 
-    final bestSellerProducts = displayProducts.where((p) => p.tags.contains('bestseller')).toList();
-    final featuredProducts = displayProducts.where((p) => p.tags.contains('featured')).isNotEmpty
-        ? displayProducts.where((p) => p.tags.contains('featured')).toList()
-        : displayProducts.take(6).toList();
-    final bestSellers = bestSellerProducts.isNotEmpty
-        ? bestSellerProducts
-        : displayProducts.skip(featuredProducts.length).take(6).toList();
+    final featuredProducts = displayProducts.where((p) => p.isFeatured).toList();
+    final bestSellers = displayProducts.where((p) => p.isBestSeller).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -757,11 +741,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildSectionHeader(
                   'Featured Products',
                   subtitle: 'Top curated luxury blooms & festive hampers',
-                  icon: Icons.star_rounded,
                   onViewAll: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => const ProductListScreen(category: 'All', categoryDisplayName: 'Featured Products'),
+                        builder: (context) => const ProductListScreen(
+                          category: 'All',
+                          categoryDisplayName: 'Featured Products',
+                          filterTag: 'Featured',
+                        ),
                       ),
                     );
                   },
@@ -775,11 +762,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildSectionHeader(
                   'Best Sellers',
                   subtitle: 'Customer favorites & trending arrangements',
-                  icon: Icons.local_fire_department_rounded,
                   onViewAll: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => const ProductListScreen(category: 'All', categoryDisplayName: 'Best Sellers'),
+                        builder: (context) => const ProductListScreen(
+                          category: 'All',
+                          categoryDisplayName: 'Best Sellers',
+                          filterTag: 'Best Seller',
+                        ),
                       ),
                     );
                   },
@@ -804,7 +794,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Fresh Flowers',
                 subtitle: 'Handpicked fresh luxury blooms, roses & exotic bouquets',
-                icon: Icons.local_florist_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -826,7 +815,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Luxury Hampers',
                 subtitle: 'Curated gift boxes with flowers, chocolates & gourmet treats',
-                icon: Icons.card_giftcard_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -848,7 +836,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Freshly Baked Cakes',
                 subtitle: 'Artisanal cakes for birthdays, anniversaries & celebrations',
-                icon: Icons.cake_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -870,7 +857,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Plants & Greenery',
                 subtitle: 'Air-purifying plants, succulents & indoor greens',
-                icon: Icons.yard_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -892,7 +878,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Floral Jewellery',
                 subtitle: 'Handcrafted fresh flower jewellery for Haldi, Mehendi & Weddings',
-                icon: Icons.diamond_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -914,7 +899,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildSectionHeader(
                 'Pooja Items & Sacred Flowers',
                 subtitle: 'Pure garlands, sacred flowers & puja essentials for rituals',
-                icon: Icons.temple_hindu_rounded,
                 onViewAll: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

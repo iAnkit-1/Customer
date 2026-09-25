@@ -12,6 +12,7 @@ class ProductListScreen extends StatefulWidget {
   final String category;
   final String categoryDisplayName;
   final String? initialSearchQuery;
+  final String? filterTag;
   final bool showBackButton;
 
   const ProductListScreen({
@@ -19,6 +20,7 @@ class ProductListScreen extends StatefulWidget {
     required this.category,
     required this.categoryDisplayName,
     this.initialSearchQuery,
+    this.filterTag,
     this.showBackButton = true,
   });
 
@@ -36,17 +38,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
     {
       'id': 'flower',
       'name': 'Flowers',
-      'image': 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
+      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
     },
     {
       'id': 'hamper',
       'name': 'Hampers',
-      'image': 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&q=80',
+      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
     },
     {
       'id': 'plants',
       'name': 'Plants',
-      'image': 'https://images.unsplash.com/photo-1463936575829-25148e1db1b8?w=300&q=80',
+      'image': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
     },
     {
       'id': 'cake',
@@ -56,12 +58,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
     {
       'id': 'jewellery',
       'name': 'Floral Jewellery',
-      'image': 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=300&q=80',
+      'image': 'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
     },
     {
       'id': 'pooja',
       'name': 'Pooja Items',
-      'image': 'https://images.unsplash.com/photo-1534009502677-4e5080efa8c6?w=300&q=80',
+      'image': 'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
     },
     {
       'id': 'daily',
@@ -184,7 +186,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
         return 'All Custom Orders';
       default:
         return widget.categoryDisplayName.isNotEmpty && widget.categoryDisplayName != 'All'
-            ? 'All ${widget.categoryDisplayName}'
+            ? '${widget.categoryDisplayName}'
             : 'All Gifts';
     }
   }
@@ -202,7 +204,13 @@ class _ProductListScreenState extends State<ProductListScreen> {
       final matchesSearch = query.isEmpty ||
           product.title.toLowerCase().contains(query) ||
           product.description.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
+      final matchesTag = widget.filterTag == null || widget.filterTag!.isEmpty ||
+          (widget.filterTag!.toLowerCase().replaceAll(' ', '') == 'featured'
+              ? product.isFeatured
+              : widget.filterTag!.toLowerCase().replaceAll(' ', '').contains('bestseller')
+                  ? product.isBestSeller
+                  : product.tags.any((t) => t.trim().toLowerCase() == widget.filterTag!.trim().toLowerCase()));
+      return matchesCategory && matchesSearch && matchesTag;
     }).toList();
 
     return Scaffold(
@@ -457,7 +465,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: Image.network(
-                        'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=500&q=80',
+                        'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
                         fit: BoxFit.cover,
                         height: 110,
                       ),

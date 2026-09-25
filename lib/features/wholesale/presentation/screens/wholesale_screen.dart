@@ -22,7 +22,7 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
   final List<Map<String, String>> _categories = [
     {
       'title': 'Bulk Flowers',
-      'image': 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
+      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
     },
     {
       'title': 'Garlands',
@@ -30,11 +30,11 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
     },
     {
       'title': 'Decor Items',
-      'image': 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&q=80',
+      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
     },
     {
       'title': 'Plants',
-      'image': 'https://images.unsplash.com/photo-1463936575829-25148e1db1b8?w=300&q=80',
+      'image': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
     },
   ];
 

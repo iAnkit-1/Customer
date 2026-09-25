@@ -67,6 +67,13 @@ class Product {
       parsedImages = [ApiService.resolveImageUrl(data['imageUrl'].toString())];
     }
 
+    List<String> parsedTags = [];
+    if (data['tags'] is List) {
+      parsedTags = (data['tags'] as List).map((t) => t.toString()).toList();
+    } else if (data['tags'] is String && (data['tags'] as String).isNotEmpty) {
+      parsedTags = (data['tags'] as String).split(',').map((s) => s.trim()).toList();
+    }
+
     return Product(
       id: resolvedId,
       hsnCode: (data['hsnCode'] ?? '').toString(),
@@ -83,7 +90,7 @@ class Product {
       subCategory: (data['subCategory'] ?? '').toString(),
       availability: (data['availability'] ?? 'available').toString(),
       stock: stockVal.toDouble(),
-      tags: List<String>.from(data['tags'] ?? []),
+      tags: parsedTags,
       addons: parsedAddons,
       occasions: List<String>.from(data['occasions'] ?? []),
       images: parsedImages,
@@ -124,7 +131,15 @@ class Product {
   double get originalPrice => mrp > 0 ? mrp : salePrice;
   double get rating => ratings;
   String get imageUrl => images.isNotEmpty ? ApiService.resolveImageUrl(images[0]) : '';
-  bool get isSameDayDelivery => tags.contains('same day delivery');
+  bool get isSameDayDelivery => tags.any((t) => t.trim().toLowerCase().replaceAll(' ', '') == 'samedaydelivery');
+  bool get isFeatured => tags.any((t) {
+    final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
+    return clean == 'featured';
+  });
+  bool get isBestSeller => tags.any((t) {
+    final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
+    return clean == 'bestseller' || clean == 'bestsellers';
+  });
   String get deliverySpeedText => isSameDayDelivery ? '60 Min Delivery' : 'Standard Delivery';
   int get discountPercent => discountPercentage.round();
 
