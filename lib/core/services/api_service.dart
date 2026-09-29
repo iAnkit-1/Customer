@@ -7,7 +7,7 @@ import 'package:flower_studio/core/models/product.dart';
 
 class ApiService {
   static String get baseUrl {
-    return 'https://flower-studio-phi.vercel.app/api';
+    return 'https://api.flowerstudiobypushpraj.com/api';
   }
 
   /// Formats/resolves product image URLs so that direct raw R2 S3 endpoints
