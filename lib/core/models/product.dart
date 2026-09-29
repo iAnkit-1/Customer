@@ -21,6 +21,7 @@ class Product {
   final Map<String, double> addons; // addon_name -> upsell_price
   final List<String> occasions; // Birthday, Anniversary, etc.
   final List<String> images; // image URLs/paths
+  final List<Map<String, double>> availableCombos;
 
   Product({
     required this.id,
@@ -42,6 +43,7 @@ class Product {
     required this.addons,
     required this.occasions,
     required this.images,
+    this.availableCombos = const [],
   });
 
   factory Product.fromMap(Map<String, dynamic> data, [String documentId = '']) {
@@ -74,6 +76,30 @@ class Product {
       parsedTags = (data['tags'] as String).split(',').map((s) => s.trim()).toList();
     }
 
+    final rawCombos = data['availableCombos'] ?? data['available_combos'];
+    final List<Map<String, double>> parsedCombos = [];
+    if (rawCombos is List) {
+      for (final item in rawCombos) {
+        if (item is Map) {
+          final Map<String, double> entryMap = {};
+          item.forEach((k, v) {
+            if (k == 'weight' && item.containsKey('price')) {
+              entryMap[item['weight'].toString()] = (item['price'] as num? ?? 0).toDouble();
+            } else if (k != 'price') {
+              entryMap[k.toString()] = (v as num? ?? 0).toDouble();
+            }
+          });
+          if (entryMap.isNotEmpty) {
+            parsedCombos.add(entryMap);
+          }
+        }
+      }
+    } else if (rawCombos is Map) {
+      rawCombos.forEach((k, v) {
+        parsedCombos.add({k.toString(): (v as num? ?? 0).toDouble()});
+      });
+    }
+
     return Product(
       id: resolvedId,
       hsnCode: (data['hsnCode'] ?? '').toString(),
@@ -94,6 +120,7 @@ class Product {
       addons: parsedAddons,
       occasions: List<String>.from(data['occasions'] ?? []),
       images: parsedImages,
+      availableCombos: parsedCombos,
     );
   }
 
@@ -123,6 +150,7 @@ class Product {
       'addons': addons,
       'occasions': occasions,
       'images': images,
+      'availableCombos': availableCombos,
     };
   }
 
