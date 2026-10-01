@@ -1652,7 +1652,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 }
 
 // ============================================================================
-// FULL SCREEN IMAGE VIEWER
+// FULL SCREEN IMAGE VIEWER (Double Tap Zoom & Smooth Pan)
 // ============================================================================
 
 class _FullScreenImageViewer extends StatefulWidget {
@@ -1672,15 +1672,13 @@ class _FullScreenImageViewer extends StatefulWidget {
 class _FullScreenImageViewerState
     extends State<_FullScreenImageViewer> {
   late final PageController _pageController;
-
   late int _currentIndex;
+  bool _isCurrentPageZoomed = false;
 
   @override
   void initState() {
     super.initState();
-
     _currentIndex = widget.initialIndex;
-
     _pageController = PageController(
       initialPage: widget.initialIndex,
     );
@@ -1689,8 +1687,15 @@ class _FullScreenImageViewerState
   @override
   void dispose() {
     _pageController.dispose();
-
     super.dispose();
+  }
+
+  void _onZoomChanged(bool isZoomed) {
+    if (_isCurrentPageZoomed != isZoomed) {
+      setState(() {
+        _isCurrentPageZoomed = isZoomed;
+      });
+    }
   }
 
   @override
@@ -1715,65 +1720,58 @@ class _FullScreenImageViewerState
             else
               PageView.builder(
                 controller: _pageController,
+                physics: _isCurrentPageZoomed
+                    ? const NeverScrollableScrollPhysics()
+                    : const BouncingScrollPhysics(),
                 itemCount: widget.images.length,
                 onPageChanged: (index) {
                   setState(() {
                     _currentIndex = index;
+                    _isCurrentPageZoomed = false;
                   });
                 },
                 itemBuilder: (context, index) {
-                  return InteractiveViewer(
-                    minScale: 1.0,
-                    maxScale: 4.0,
-                    panEnabled: true,
-                    scaleEnabled: true,
-                    boundaryMargin:
-                        const EdgeInsets.all(80),
-                    child: Center(
-                      child: Hero(
-                        tag:
-                            'product-image-full-$index',
-                        child: AppCachedImage(
-                          imageUrl: widget.images[index],
-                          fit: BoxFit.contain,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorWidget: const Center(
-                            child: Icon(
-                              Icons.image_not_supported_outlined,
-                              color: Colors.white54,
-                              size: 60,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  return _ZoomableImageItem(
+                    imageUrl: widget.images[index],
+                    index: index,
+                    onZoomChanged: _onZoomChanged,
                   );
                 },
               ),
 
             // ========================================================
-            // CLOSE BUTTON
+            // CLOSE BUTTON (Top Center above image)
             // ========================================================
 
             Positioned(
-              top: 12,
-              left: 12,
-              child: GestureDetector(
-                onTap: () =>
-                    Navigator.pop(context),
-                child: Container(
-                  padding:
-                      const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.black
-                        .withOpacity(0.55),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white,
-                    size: 24,
+              top: 24,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                 ),
               ),
@@ -1788,26 +1786,20 @@ class _FullScreenImageViewerState
                 top: 18,
                 right: 18,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black
-                        .withOpacity(0.55),
-                    borderRadius:
-                        BorderRadius.circular(
-                      20,
-                    ),
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '${_currentIndex + 1} / ${widget.images.length}',
                     style: GoogleFonts.inter(
                       color: Colors.white,
                       fontSize: 12,
-                      fontWeight:
-                          FontWeight.w600,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1824,34 +1816,26 @@ class _FullScreenImageViewerState
               child: IgnorePointer(
                 child: Center(
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black
-                          .withOpacity(0.55),
-                      borderRadius:
-                          BorderRadius.circular(
-                        20,
-                      ),
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
-                      mainAxisSize:
-                          MainAxisSize.min,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
-                          Icons
-                              .zoom_in_rounded,
+                          Icons.zoom_in_rounded,
                           color: Colors.white,
                           size: 16,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Pinch to zoom • Drag to move',
-                          style:
-                              GoogleFonts.inter(
+                          'Double tap or pinch to zoom • Drag to pan',
+                          style: GoogleFonts.inter(
                             color: Colors.white,
                             fontSize: 11,
                           ),
@@ -1863,6 +1847,132 @@ class _FullScreenImageViewerState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZoomableImageItem extends StatefulWidget {
+  final String imageUrl;
+  final int index;
+  final ValueChanged<bool> onZoomChanged;
+
+  const _ZoomableImageItem({
+    required this.imageUrl,
+    required this.index,
+    required this.onZoomChanged,
+  });
+
+  @override
+  State<_ZoomableImageItem> createState() => _ZoomableImageItemState();
+}
+
+class _ZoomableImageItemState extends State<_ZoomableImageItem>
+    with SingleTickerProviderStateMixin {
+  late final TransformationController _transformationController;
+  late final AnimationController _animationController;
+  Animation<Matrix4>? _zoomAnimation;
+  TapDownDetails? _doubleTapDetails;
+
+  @override
+  void initState() {
+    super.initState();
+    _transformationController = TransformationController();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    )..addListener(() {
+        if (_zoomAnimation != null) {
+          _transformationController.value = _zoomAnimation!.value;
+        }
+      });
+
+    _transformationController.addListener(_onTransformationChanged);
+  }
+
+  void _onTransformationChanged() {
+    final currentScale = _transformationController.value.getMaxScaleOnAxis();
+    widget.onZoomChanged(currentScale > 1.05);
+  }
+
+  @override
+  void dispose() {
+    _transformationController.removeListener(_onTransformationChanged);
+    _transformationController.dispose();
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  void _handleDoubleTap() {
+    final Matrix4 currentMatrix = _transformationController.value;
+    final double currentScale = currentMatrix.getMaxScaleOnAxis();
+
+    final Matrix4 targetMatrix;
+    if (currentScale > 1.1) {
+      // Zoom out back to normal 1.0x
+      targetMatrix = Matrix4.identity();
+    } else {
+      // Zoom in to 2.8x at tapped point
+      const double targetScale = 2.8;
+      final Offset tapPosition = _doubleTapDetails?.localPosition ??
+          Offset(
+            MediaQuery.of(context).size.width / 2,
+            MediaQuery.of(context).size.height / 2,
+          );
+
+      final double x = -tapPosition.dx * (targetScale - 1);
+      final double y = -tapPosition.dy * (targetScale - 1);
+
+      targetMatrix = Matrix4.diagonal3Values(targetScale, targetScale, 1.0)
+        ..setTranslationRaw(x, y, 0.0);
+    }
+
+    _zoomAnimation = Matrix4Tween(
+      begin: currentMatrix,
+      end: targetMatrix,
+    ).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _animationController.forward(from: 0.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onDoubleTapDown: (details) {
+        _doubleTapDetails = details;
+      },
+      onDoubleTap: _handleDoubleTap,
+      child: InteractiveViewer(
+        transformationController: _transformationController,
+        minScale: 1.0,
+        maxScale: 5.0,
+        panEnabled: true,
+        scaleEnabled: true,
+        clipBehavior: Clip.none,
+        boundaryMargin: const EdgeInsets.all(0),
+        child: Center(
+          child: Hero(
+            tag: 'product-image-full-${widget.index}',
+            child: AppCachedImage(
+              imageUrl: widget.imageUrl,
+              fit: BoxFit.contain,
+              width: double.infinity,
+              height: double.infinity,
+              errorWidget: const Center(
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  color: Colors.white54,
+                  size: 60,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
