@@ -60,14 +60,11 @@ class Product {
         ? data['id'] as String
         : documentId;
 
-    List<String> parsedImages = [];
-    if (data['images'] is List) {
-      parsedImages = (data['images'] as List)
-          .map((img) => ApiService.resolveImageUrl(img.toString()))
-          .toList();
-    } else if (data['imageUrl'] != null && data['imageUrl'].toString().isNotEmpty) {
-      parsedImages = [ApiService.resolveImageUrl(data['imageUrl'].toString())];
-    }
+    final rawImages = data['images'] as List<dynamic>? ?? (data['imageUrl'] != null ? [data['imageUrl']] : []);
+    final List<String> parsedImages = rawImages
+        .map((img) => ApiService.resolveImageUrl(img.toString()))
+        .where((img) => img.isNotEmpty)
+        .toList();
 
     List<String> parsedTags = [];
     if (data['tags'] is List) {
@@ -158,7 +155,13 @@ class Product {
   double get price => salePrice;
   double get originalPrice => mrp > 0 ? mrp : salePrice;
   double get rating => ratings;
-  String get imageUrl => images.isNotEmpty ? ApiService.resolveImageUrl(images[0]) : '';
+  String get imageUrl {
+    if (images.isNotEmpty) {
+      final resolved = ApiService.resolveImageUrl(images[0]);
+      if (resolved.isNotEmpty) return resolved;
+    }
+    return '';
+  }
   bool get isSameDayDelivery => tags.any((t) => t.trim().toLowerCase().replaceAll(' ', '') == 'samedaydelivery');
   bool get isFeatured => tags.any((t) {
     final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
@@ -172,7 +175,13 @@ class Product {
   int get discountPercent => discountPercentage.round();
 
   List<String> get displayImages {
-    if (images.isNotEmpty) return images.map(ApiService.resolveImageUrl).toList();
+    if (images.isNotEmpty) {
+      final list = images
+          .map(ApiService.resolveImageUrl)
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (list.isNotEmpty) return list;
+    }
     return [];
   }
 }

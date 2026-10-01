@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
-import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
@@ -352,6 +351,29 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
   }
 
   @override
+  void didUpdateWidget(covariant _AutoImageSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.imageUrls.length != oldWidget.imageUrls.length ||
+        (widget.imageUrls.isNotEmpty && oldWidget.imageUrls.isNotEmpty && widget.imageUrls.first != oldWidget.imageUrls.first)) {
+      _sliderTimer?.cancel();
+      _sliderTimer = null;
+      final isTesting = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+      if (widget.imageUrls.length > 1 && !isTesting) {
+        _sliderTimer = Timer.periodic(const Duration(milliseconds: 2800), (timer) {
+          if (_pageController.hasClients) {
+            final next = (_currentPage + 1) % widget.imageUrls.length;
+            _pageController.animateToPage(
+              next,
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeInOut,
+            );
+          }
+        });
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _sliderTimer?.cancel();
     _pageController.dispose();
@@ -361,7 +383,16 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
   @override
   Widget build(BuildContext context) {
     if (widget.imageUrls.isEmpty) {
-      return const Center(child: Icon(Icons.image_not_supported_outlined, color: Colors.grey));
+      return Container(
+        color: const Color(0xFFFFF0F5),
+        child: const Center(
+          child: Icon(
+            Icons.local_florist_rounded,
+            color: AppTheme.primaryColor,
+            size: 28,
+          ),
+        ),
+      );
     }
     return PageView.builder(
       controller: _pageController,

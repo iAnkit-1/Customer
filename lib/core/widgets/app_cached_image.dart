@@ -50,37 +50,41 @@ class AppCachedImage extends StatelessWidget {
         }
       } else {
         final resolvedUrl = ApiService.resolveImageUrl(img);
-        content = CachedNetworkImage(
-          imageUrl: resolvedUrl,
-          fit: fit,
-          width: width,
-          height: height,
-          memCacheWidth: memCacheWidth ?? 600,
-          memCacheHeight: memCacheHeight ?? 600,
-          fadeInDuration: const Duration(milliseconds: 120),
-          fadeOutDuration: const Duration(milliseconds: 120),
-          placeholder: (context, url) =>
-              placeholder ??
-              Container(
-                width: width,
-                height: height,
-                color: const Color(0xFFF6F6F6),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.0,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppTheme.primaryColor.withValues(alpha: 0.4),
+        if (resolvedUrl.isEmpty || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
+          content = _buildDefaultFallback();
+        } else {
+          content = CachedNetworkImage(
+            imageUrl: resolvedUrl,
+            fit: fit,
+            width: width,
+            height: height,
+            memCacheWidth: memCacheWidth ?? 600,
+            memCacheHeight: memCacheHeight ?? 600,
+            fadeInDuration: const Duration(milliseconds: 120),
+            fadeOutDuration: const Duration(milliseconds: 120),
+            placeholder: (context, url) =>
+                placeholder ??
+                Container(
+                  width: width,
+                  height: height,
+                  color: const Color(0xFFF6F6F6),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.0,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppTheme.primaryColor.withValues(alpha: 0.4),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          errorWidget: (context, url, error) =>
-              errorWidget ?? _buildDefaultFallback(),
-        );
+            errorWidget: (context, url, error) =>
+                errorWidget ?? _buildDefaultFallback(),
+          );
+        }
       }
     }
 

@@ -175,6 +175,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   void _openFullScreenImage(int initialIndex) {
     final images = widget.product.displayImages;
+    if (images.isEmpty) return;
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -489,54 +490,60 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 SizedBox(
                   height: imageHeight,
                   width: double.infinity,
-                  child: PageView.builder(
-                    controller:
-                        _galleryPageController,
-                    itemCount: displayImages.length,
-                    onPageChanged: (index) {
-                      setState(() {
-                        _activeGalleryIndex = index;
-                      });
-                    },
-                    itemBuilder: (context, index) {
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          _openFullScreenImage(index);
-                        },
-                        child: Hero(
-                          tag:
-                              'product-image-${product.id}-$index',
-                          child: Container(
-                            width: double.infinity,
-                            height: imageHeight,
-
-                            // Background around the image.
-                            // This prevents visual gaps from looking
-                            // awkward when using BoxFit.contain.
-                            color: Colors.white,
-
-                            child: AppCachedImage(
-                              imageUrl: displayImages[index],
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              height: imageHeight,
-                              errorWidget: Container(
-                                color: Colors.grey.shade100,
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.image_not_supported_outlined,
-                                    size: 50,
-                                    color: Colors.grey,
+                  child: displayImages.isEmpty
+                      ? Container(
+                          width: double.infinity,
+                          height: imageHeight,
+                          color: const Color(0xFFFFF0F5),
+                          child: const Center(
+                            child: Icon(
+                              Icons.local_florist_rounded,
+                              size: 64,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        )
+                      : PageView.builder(
+                          controller: _galleryPageController,
+                          itemCount: displayImages.length,
+                          onPageChanged: (index) {
+                            setState(() {
+                              _activeGalleryIndex = index;
+                            });
+                          },
+                          itemBuilder: (context, index) {
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                _openFullScreenImage(index);
+                              },
+                              child: Hero(
+                                tag: 'product-image-${product.id}-$index',
+                                child: Container(
+                                  width: double.infinity,
+                                  height: imageHeight,
+                                  color: Colors.white,
+                                  child: AppCachedImage(
+                                    imageUrl: displayImages[index],
+                                    fit: BoxFit.contain,
+                                    width: double.infinity,
+                                    height: imageHeight,
+                                    errorWidget: Container(
+                                      color: Colors.grey.shade100,
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.image_not_supported_outlined,
+                                          size: 50,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
 
                 const SizedBox(height: 12),
@@ -1668,44 +1675,53 @@ class _FullScreenImageViewerState
             // ZOOMABLE IMAGE PAGES
             // ========================================================
 
-            PageView.builder(
-              controller: _pageController,
-              itemCount: widget.images.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-              },
-              itemBuilder: (context, index) {
-                return InteractiveViewer(
-                  minScale: 1.0,
-                  maxScale: 4.0,
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  boundaryMargin:
-                      const EdgeInsets.all(80),
-                  child: Center(
-                    child: Hero(
-                      tag:
-                          'product-image-full-$index',
-                      child: AppCachedImage(
-                        imageUrl: widget.images[index],
-                        fit: BoxFit.contain,
-                        width: double.infinity,
-                        height: double.infinity,
-                        errorWidget: const Center(
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: Colors.white54,
-                            size: 60,
+            if (widget.images.isEmpty)
+              const Center(
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  color: Colors.white54,
+                  size: 60,
+                ),
+              )
+            else
+              PageView.builder(
+                controller: _pageController,
+                itemCount: widget.images.length,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                },
+                itemBuilder: (context, index) {
+                  return InteractiveViewer(
+                    minScale: 1.0,
+                    maxScale: 4.0,
+                    panEnabled: true,
+                    scaleEnabled: true,
+                    boundaryMargin:
+                        const EdgeInsets.all(80),
+                    child: Center(
+                      child: Hero(
+                        tag:
+                            'product-image-full-$index',
+                        child: AppCachedImage(
+                          imageUrl: widget.images[index],
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                          height: double.infinity,
+                          errorWidget: const Center(
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              color: Colors.white54,
+                              size: 60,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
 
             // ========================================================
             // CLOSE BUTTON

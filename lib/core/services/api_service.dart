@@ -10,19 +10,39 @@ class ApiService {
     return 'https://api.flowerstudiobypushpraj.com/api';
   }
 
-  /// Formats/resolves product image URLs so that direct raw R2 S3 endpoints
-  /// are automatically routed through the public endpoint / backend image proxy.
+  static const String cdnBaseUrl = 'https://cdn.flowerstudiobypushpraj.com';
+
+  /// Formats/resolves product image URLs so that direct raw R2 S3 endpoints,
+  /// raw filenames, and relative paths are automatically routed through Cloudflare Edge CDN.
   static String resolveImageUrl(String url) {
-    if (url.isEmpty) return url;
-    if (url.startsWith('data:image')) return url;
-    if (url.contains('.r2.cloudflarestorage.com')) {
-      final keyIndex = url.indexOf('product-images');
-      if (keyIndex != -1) {
-        final key = url.substring(keyIndex).split('?').first;
-        return '$baseUrl/products/images/$key';
-      }
+    if (url.trim().isEmpty) return '';
+    final trimmed = url.trim();
+
+    // Data URLs and blob URLs
+    if (trimmed.startsWith('data:image') || trimmed.startsWith('blob:')) {
+      return trimmed;
     }
-    return url;
+
+    // Full HTTP/HTTPS URLs
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      if (trimmed.contains('.r2.cloudflarestorage.com')) {
+        final clean = trimmed.split('?').first.replaceAll(r'\', '/');
+        final filename = clean.split('/').last;
+        if (filename.isNotEmpty) {
+          return '$cdnBaseUrl/product-images/$filename';
+        }
+      }
+      return trimmed;
+    }
+
+    // Relative path or plain filename (e.g. "prod_17400000_abc.jpg" or "product-images/prod_17400000_abc.jpg")
+    final clean = trimmed.split('?').first.replaceAll(r'\', '/');
+    final filename = clean.split('/').last;
+    if (filename.isNotEmpty) {
+      return '$cdnBaseUrl/product-images/$filename';
+    }
+
+    return trimmed;
   }
 
   /// Send Mobile OTP via Backend/Firestore
