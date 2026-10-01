@@ -443,12 +443,31 @@ class ApiService {
 
   static Future<List<Product>> _performFetchProducts() async {
     try {
-      debugPrint('[ApiService] Querying Firestore collection "products"...');
-      final snapshot = await FirebaseFirestore.instance.collection('products').get();
+      debugPrint('[Querying collection products...');
+      QuerySnapshot snapshot;
+      try {
+        snapshot = await FirebaseFirestore.instance
+            .collection('products')
+            .orderBy('createdAt', descending: true)
+            .get();
+      } catch (orderErr) {
+        debugPrint('[OrderBy createdAt failed ($orderErr), fetching default...');
+        snapshot = await FirebaseFirestore.instance.collection('products').get();
+      }
+
       if (snapshot.docs.isNotEmpty) {
         final products = snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList();
+        products.sort((a, b) {
+          if (a.createdAt != null && b.createdAt != null) {
+            return b.createdAt!.compareTo(a.createdAt!);
+          }
+          if (a.createdAt != null) return -1;
+          if (b.createdAt != null) return 1;
+          return 0;
+        });
+
         _cachedProducts = products;
-        debugPrint('[ApiService] Successfully loaded ${products.length} products directly from Firestore.');
+        debugPrint('[ApiService] Successfully loaded ${products.length} products directly from Firestore (newest first).');
         return products;
       }
     } catch (fsErr) {
@@ -462,6 +481,14 @@ class ApiService {
         final data = json.decode(response.body);
         final list = data['products'] as List<dynamic>? ?? [];
         final parsedProducts = list.map((item) => Product.fromMap(item as Map<String, dynamic>)).toList();
+        parsedProducts.sort((a, b) {
+          if (a.createdAt != null && b.createdAt != null) {
+            return b.createdAt!.compareTo(a.createdAt!);
+          }
+          if (a.createdAt != null) return -1;
+          if (b.createdAt != null) return 1;
+          return 0;
+        });
 
         _cachedProducts = parsedProducts;
         return parsedProducts;

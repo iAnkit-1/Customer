@@ -22,6 +22,7 @@ class Product {
   final List<String> occasions; // Birthday, Anniversary, etc.
   final List<String> images; // image URLs/paths
   final List<Map<String, double>> availableCombos;
+  final DateTime? createdAt;
 
   Product({
     required this.id,
@@ -44,6 +45,7 @@ class Product {
     required this.occasions,
     required this.images,
     this.availableCombos = const [],
+    this.createdAt,
   });
 
   factory Product.fromMap(Map<String, dynamic> data, [String documentId = '']) {
@@ -97,6 +99,15 @@ class Product {
       });
     }
 
+    DateTime? parsedCreatedAt;
+    if (data['createdAt'] is Timestamp) {
+      parsedCreatedAt = (data['createdAt'] as Timestamp).toDate();
+    } else if (data['createdAt'] is String && (data['createdAt'] as String).isNotEmpty) {
+      parsedCreatedAt = DateTime.tryParse(data['createdAt'] as String);
+    } else if (data['createdAt'] is int) {
+      parsedCreatedAt = DateTime.fromMillisecondsSinceEpoch(data['createdAt'] as int);
+    }
+
     return Product(
       id: resolvedId,
       hsnCode: (data['hsnCode'] ?? '').toString(),
@@ -118,6 +129,7 @@ class Product {
       occasions: List<String>.from(data['occasions'] ?? []),
       images: parsedImages,
       availableCombos: parsedCombos,
+      createdAt: parsedCreatedAt,
     );
   }
 

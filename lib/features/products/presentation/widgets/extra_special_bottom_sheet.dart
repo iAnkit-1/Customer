@@ -706,35 +706,32 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                     ),
                   ],
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      if (totalAddonsCount > 0) ...[
-                        Expanded(
-                          flex: 1,
-                          child: TextButton(
-                            onPressed: () => _proceedToCart(includeAddons: false),
-                            child: Text(
-                              'Skip Add-ons',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textSecondary,
-                              ),
+                      if (totalAddonsCount > 0)
+                        TextButton(
+                          onPressed: () => _proceedToCart(includeAddons: false),
+                          child: Text(
+                            'Skip Add-ons',
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        flex: 2,
+                        )
+                      else
+                        const Spacer(),
+                      SizedBox(
+                        height: 50,
                         child: ElevatedButton.icon(
                           onPressed: () => _proceedToCart(includeAddons: true),
                           icon: const Icon(
                             Icons.shopping_bag_outlined,
                             color: Colors.white,
-                            size: 17,
+                            size: 18,
                           ),
                           label: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
@@ -745,7 +742,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                                   color: Colors.white,
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 6),
                               const Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 16,
@@ -756,7 +753,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryColor,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
