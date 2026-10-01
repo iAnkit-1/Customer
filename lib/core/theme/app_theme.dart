@@ -125,6 +125,14 @@ class AppTheme {
           fontSize: 13,
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        showCloseIcon: true,
+        closeIconColor: Colors.white,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
     );
   }
 }

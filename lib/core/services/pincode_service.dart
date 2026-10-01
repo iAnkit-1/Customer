@@ -1,10 +1,49 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service managing delivery serviceable pincodes for Chandigarh, Mohali & Panchkula (Tricity)
 class PincodeService {
   static final Set<String> _cachedPincodes = {};
   static bool _isInitialized = false;
+
+  /// Global reactive notifier for the user's selected delivery pincode
+  static final ValueNotifier<String?> savedPincodeNotifier = ValueNotifier<String?>(null);
+
+  /// Synchronous getter for currently selected delivery pincode
+  static String? get savedPincode => savedPincodeNotifier.value;
+
+  /// Saves the user's selected pincode to local storage (SharedPreferences) and updates reactive notifier
+  static Future<void> saveUserPincode(String? rawPincode) async {
+    final pin = rawPincode?.trim().replaceAll(RegExp(r'\D'), '') ?? '';
+    savedPincodeNotifier.value = pin.isNotEmpty ? pin : null;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (pin.isNotEmpty) {
+        await prefs.setString('user_delivery_pincode', pin);
+      } else {
+        await prefs.remove('user_delivery_pincode');
+      }
+    } catch (e) {
+      debugPrint('[PincodeService] Error saving delivery pincode: $e');
+    }
+  }
+
+  /// Loads saved pincode from local storage on app start
+  static Future<String?> loadUserPincode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final pin = prefs.getString('user_delivery_pincode');
+      if (pin != null && pin.trim().isNotEmpty) {
+        savedPincodeNotifier.value = pin.trim();
+        return pin.trim();
+      }
+    } catch (e) {
+      debugPrint('[PincodeService] Error loading delivery pincode: $e');
+    }
+    return null;
+  }
 
   /// Built-in fallback database of all serviceable pincodes across Chandigarh, Mohali, and Panchkula
   static final Map<String, String> _defaultTricityPincodes = {
@@ -116,6 +155,7 @@ class PincodeService {
       debugPrint('[PincodeService] Notice loading Firestore delivery_pincodes: $e (using built-in Tricity list)');
     }
 
+    await loadUserPincode();
     _isInitialized = true;
   }
 

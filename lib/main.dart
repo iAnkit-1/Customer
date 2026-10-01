@@ -29,13 +29,13 @@ Future<void> main() async {
           create: (_) => CartProvider(),
         ),
       ],
-      child: const FlowerStudioApp(),
+      child: const Flower StudioApp(),
     ),
   );
 }
 
-class FlowerStudioApp extends StatelessWidget {
-  const FlowerStudioApp({super.key});
+class Flower StudioApp extends StatelessWidget {
+  const Flower StudioApp({super.key});
 
   @override
   Widget build(BuildContext context) {

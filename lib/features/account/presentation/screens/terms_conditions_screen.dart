@@ -64,7 +64,7 @@ class TermsConditionsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'FlowerStudio by Pushpraj',
+                              'Flower Studio by Pushpraj',
                               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                             ),
                           ],
@@ -74,7 +74,7 @@ class TermsConditionsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Welcome to FlowerStudio! By downloading, accessing, or placing an order via our mobile application or website (https://flowerstudiobypushpraj.com), you agree to be bound by these Terms and Conditions.',
+                    'Welcome to Flower Studio! By downloading, accessing, or placing an order via our mobile application or website (https://flowerstudiobypushpraj.com), you agree to be bound by these Terms and Conditions.',
                     style: GoogleFonts.inter(fontSize: 13, height: 1.5, color: Colors.grey.shade800),
                   ),
                 ],
@@ -85,7 +85,7 @@ class TermsConditionsScreen extends StatelessWidget {
             _buildSection(
               title: '1. Order Placement & Acceptance',
               items: [
-                'All orders placed through the app represent an offer to purchase products subject to availability and acceptance by FlowerStudio.',
+                'All orders placed through the app represent an offer to purchase products subject to availability and acceptance by Flower Studio.',
                 'Upon successful payment and verification, an order confirmation with live tracking ID will be generated.',
                 'Prices displayed are in Indian Rupees (INR) and inclusive of applicable GST unless stated otherwise.',
               ],
@@ -132,7 +132,7 @@ class TermsConditionsScreen extends StatelessWidget {
             _buildSection(
               title: '6. Limitation of Liability & Governing Law',
               items: [
-                'FlowerStudio shall not be liable for indirect, incidental, or consequential damages resulting from force majeure events (extreme weather, natural calamities, city lockdowns).',
+                'Flower Studio shall not be liable for indirect, incidental, or consequential damages resulting from force majeure events (extreme weather, natural calamities, city lockdowns).',
                 'These terms are governed by and construed in accordance with the laws of India, subject to the jurisdiction of the competent courts in India.',
               ],
             ),

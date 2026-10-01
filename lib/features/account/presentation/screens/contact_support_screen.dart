@@ -182,7 +182,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             ),
             _buildFaqTile(
               question: 'Can I add a personalized greeting message?',
-              answer: 'Yes! During checkout, you can enter recipient name and custom greeting card text that our florists will handwrite on an elegant FlowerStudio message card.',
+              answer: 'Yes! During checkout, you can enter recipient name and custom greeting card text that our florists will handwrite on an elegant Flower Studio message card.',
             ),
             _buildFaqTile(
               question: 'Do you deliver at Midnight or specific time slots?',
@@ -196,7 +196,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             const SizedBox(height: 24),
             Center(
               child: Text(
-                'FlowerStudio by Pushpraj • Premium Florals & Gifts',
+                'Flower Studio by Pushpraj • Premium Florals & Gifts',
                 style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade500),
               ),
             ),

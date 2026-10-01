@@ -49,7 +49,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     _galleryPageController = PageController();
 
-    PincodeService.initialize();
+    PincodeService.initialize().then((_) {
+      if (mounted) {
+        final savedPin = PincodeService.savedPincode;
+        if (savedPin != null && savedPin.length == 6) {
+          _pincodeController.text = savedPin;
+          _checkPincode();
+        }
+      }
+    });
+
+    final currentPin = PincodeService.savedPincode;
+    if (currentPin != null && currentPin.length == 6) {
+      _pincodeController.text = currentPin;
+      _checkPincode();
+    }
+
     if (_allDbProducts.isEmpty) {
       _fetchDbProducts();
     }
@@ -75,9 +90,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     super.dispose();
   }
 
-  // ============================================================
-  // PINCODE CHECK
-  // ============================================================
 
   void _checkPincode() async {
     final pin = _pincodeController.text.trim();
@@ -86,7 +98,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       setState(() {
         _isPincodeChecked = true;
         _isPincodeValid = false;
-        _pincodeMessage = '✕ Please enter a valid 6-digit pincode.';
+        _pincodeMessage = 'Please enter a valid 6-digit pincode.';
       });
 
       return;
@@ -108,9 +120,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         _pincodeMessage = locationInfo != null
             ? '✓ Delivery available to $locationInfo! Same-Day & Midnight Delivery available.'
             : '✓ Delivery available to $pin for Same-Day & Express Shipping!';
+        // Save to persistent storage and update global app state
+        PincodeService.saveUserPincode(pin);
       } else {
         _pincodeMessage =
-            '✕ Sorry, delivery is currently not available to $pin. We currently serve Chandigarh, Mohali & Panchkula region.';
+            'Sorry, delivery is currently not available to $pin. We currently serve Chandigarh, Mohali & Panchkula region.';
       }
     });
   }
@@ -1099,6 +1113,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     TextInputType
                                         .number,
                                 maxLength: 6,
+                                onChanged: (val) {
+                                  final clean = val.trim().replaceAll(RegExp(r'\D'), '');
+                                  if (clean.length == 6) {
+                                    _checkPincode();
+                                  } else if (_isPincodeChecked && clean.length < 6) {
+                                    setState(() {
+                                      _isPincodeChecked = false;
+                                      _isPincodeValid = false;
+                                      _pincodeMessage = null;
+                                    });
+                                  }
+                                },
                                 decoration:
                                     InputDecoration(
                                   hintText:
@@ -1483,7 +1509,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     GestureDetector(
                       onTap: () {
                         Share.share(
-                          'Check out ${product.title} on FlowerStudio! ❤️',
+                          'Check out ${product.title} on Flower Studio! ❤️',
                         );
                       },
                       child: Container(

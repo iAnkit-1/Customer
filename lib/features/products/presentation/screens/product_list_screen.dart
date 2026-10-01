@@ -10,6 +10,7 @@ import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
 import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
+import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
   final String category;
@@ -77,8 +78,23 @@ class _ProductListScreenState extends State<ProductListScreen> {
       'image': 'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
     },
     {
+      'id': 'gift',
+      'name': 'Gifts',
+      'image': 'https://www.oyegifts.com/cdn/shop/files/Luxury-Personalized-Birthday-Gift-Hamper-for-Men.jpg?v=1779186267&width=980',
+    },
+    {
+      'id': 'combo pack',
+      'name': 'Combo Pack',
+      'image': 'https://api.floraindia.com/upload/d84Npr06mv1778301377059.webp',
+    },
+    {
+      'id': 'party specials',
+      'name': 'Party Specials',
+      'image': 'https://www.bbassets.com/media/uploads/p/l/40196531_3-b-vishal-party-poppers-assorted-30-cm.jpg',
+    },
+    {
       'id': 'pooja',
-      'name': 'Pooja Items',
+      'name': 'Pooja Flowers',
       'image': 'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
     },
     {
@@ -157,10 +173,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
       subcats.addAll(['Chocolate Hampers', 'Gourmet Gift Boxes', 'Dry Fruits', 'Celebration Combos']);
     } else if (clean == 'plants') {
       subcats.addAll(['Indoor Plants', 'Air Purifying', 'Succulents', 'Bonsai', 'Money Plants']);
-    } else if (clean == 'cake') {
+    } else if (clean == 'cake' || clean == 'cakes') {
       subcats.addAll(['Chocolate Truffle', 'Red Velvet', 'Black Forest', 'Cheesecake', 'Photo Cakes']);
     } else if (clean == 'jewellery') {
       subcats.addAll(['Haldi Sets', 'Mehendi Jewellery', 'Floral Tiara', 'Floral Bangles', 'Earrings']);
+    } else if (clean == 'gift' || clean == 'gifts') {
+      subcats.addAll(['Personalized Gifts', 'Greeting Mugs', 'Photo Frames', 'Soft Toys', 'Scented Candles']);
+    } else if (clean == 'combo pack' || clean == 'combo') {
+      subcats.addAll(['Flowers & Cake', 'Flowers & Chocolates', 'Cake & Teddy', 'Mega Celebration Combo']);
+    } else if (clean == 'party specials' || clean == 'party special') {
+      subcats.addAll(['Party Poppers', 'Snow Spray', 'Celebration Balloons', 'Sparkle Candles', 'Banners']);
     } else if (clean == 'pooja') {
       subcats.addAll(['Fresh Garlands', 'Temple Flowers', 'Puja Samagri', 'Marigold Strings', 'Lotus']);
     }
@@ -776,6 +798,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
           onPressed: () {
             if (Navigator.canPop(context)) {
               Navigator.pop(context);
+            } else {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const MainNavigationScreen(initialIndex: 0),
+                ),
+              );
             }
           },
         ),

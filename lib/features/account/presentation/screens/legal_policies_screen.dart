@@ -119,7 +119,7 @@ class LegalPoliciesScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'FlowerStudio Transparency',
+                          'Flower Studio Transparency',
                           style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -193,7 +193,7 @@ class LegalPoliciesScreen extends StatelessWidget {
             const SizedBox(height: 32),
             Center(
               child: Text(
-                'FlowerStudio by Pushpraj • All Rights Reserved',
+                'Flower Studio by Pushpraj • All Rights Reserved',
                 style: GoogleFonts.inter(fontSize: 11.5, color: Colors.grey.shade500),
               ),
             ),

@@ -1,11 +1,11 @@
 {
-    "name": "FlowerStudio by Pushpraj",
-    "short_name": "FlowerStudio",
+    "name": "Flower Studio by Pushpraj",
+    "short_name": "Flower Studio",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#667A33",
     "theme_color": "#667A33",
-    "description": "FlowerStudio - Fresh Flowers, Cakes & Gifts Delivery by Pushpraj",
+    "description": "Flower Studio - Fresh Flowers, Cakes & Gifts Delivery by Pushpraj",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -828,7 +828,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   const SizedBox(height: 24),
                   Center(
                     child: Text(
-                      'FlowerStudio by Pushpraj • v1.0.0',
+                      'Flower Studio by Pushpraj • v1.0.0',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: Colors.grey.shade500,

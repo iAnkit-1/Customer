@@ -11,7 +11,7 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => CartProvider()),
         ],
-        child: const FlowerStudioApp(),
+        child: const Flower StudioApp(),
       ),
     );
 

@@ -93,7 +93,7 @@ class LocationService {
       );
       final response = await http.get(
         url,
-        headers: {'User-Agent': 'FlowerStudioApp/1.0'},
+        headers: {'User-Agent': 'Flower StudioApp/1.0'},
       ).timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {

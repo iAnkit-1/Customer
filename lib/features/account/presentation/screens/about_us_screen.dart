@@ -12,7 +12,7 @@ class AboutUsScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF9F9FB),
       appBar: AppBar(
         title: Text(
-          'About FlowerStudio',
+          'About Flower Studio',
           style: GoogleFonts.inter(
             fontWeight: FontWeight.bold,
             color: Colors.black87,
@@ -55,7 +55,7 @@ class AboutUsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'FlowerStudio',
+                      'Flower Studio',
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
@@ -103,7 +103,7 @@ class AboutUsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'FlowerStudio by Pushpraj was founded with a singular artistic vision: to transform gifting into an unforgettable emotional experience. We craft bespoke floral arrangements, luxury bouquets, gourmet cakes, and personalized celebrations tailored with meticulous care.',
+                          'Flower Studio by Pushpraj was founded with a singular artistic vision: to transform gifting into an unforgettable emotional experience. We craft bespoke floral arrangements, luxury bouquets, gourmet cakes, and personalized celebrations tailored with meticulous care.',
                           style: GoogleFonts.inter(
                             fontSize: 13.5,
                             height: 1.55,
@@ -125,7 +125,7 @@ class AboutUsScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
                   Text(
-                    'Why Choose FlowerStudio?',
+                    'Why Choose Flower Studio?',
                     style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -170,7 +170,7 @@ class AboutUsScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         Text(
-                          'FlowerStudio Application',
+                          'Flower Studio Application',
                           style: GoogleFonts.inter(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,

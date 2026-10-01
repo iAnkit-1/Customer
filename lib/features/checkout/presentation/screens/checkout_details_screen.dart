@@ -164,7 +164,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                 ? '✓ Delivery Available in $locationInfo'
                 : '✓ Delivery Available to $pin (Tricity Region)';
           } else {
-            _addressPincodeStatusMsg = '✕ Delivery NOT available to $pin (We deliver across Chandigarh, Mohali & Panchkula)';
+            _addressPincodeStatusMsg = 'Delivery NOT available to $pin (We deliver across Chandigarh, Mohali & Panchkula)';
           }
         });
       }

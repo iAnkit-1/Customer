@@ -14,6 +14,7 @@ import 'package:flower_studio/features/products/presentation/screens/favorites_s
 import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
 import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
 import 'package:flower_studio/features/home/presentation/widgets/interactive_promo_sections.dart';
+import 'package:flower_studio/core/services/pincode_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -53,8 +54,23 @@ class _HomeScreenState extends State<HomeScreen> {
       'image': 'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
     },
     {
+      'id': 'gift',
+      'name': 'Gifts',
+      'image': 'https://www.oyegifts.com/cdn/shop/files/Luxury-Personalized-Birthday-Gift-Hamper-for-Men.jpg?v=1779186267&width=980',
+    },
+    {
+      'id': 'combo pack',
+      'name': 'Combo Pack',
+      'image': 'https://api.floraindia.com/upload/d84Npr06mv1778301377059.webp',
+    },
+    {
+      'id': 'party specials',
+      'name': 'Party Specials',
+      'image': 'https://www.bbassets.com/media/uploads/p/l/40196531_3-b-vishal-party-poppers-assorted-30-cm.jpg',
+    },
+    {
       'id': 'pooja',
-      'name': 'Pooja Items',
+      'name': 'Pooja Flowers',
       'image': 'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
     },
     {
@@ -97,7 +113,261 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    PincodeService.initialize();
     _initProducts();
+  }
+
+  void _showPincodeBottomSheet(BuildContext context) {
+    final currentPin = PincodeService.savedPincode ?? '';
+    final controller = TextEditingController(text: currentPin);
+    String? statusMessage;
+    bool? isAvailable;
+    if (currentPin.length == 6) {
+      isAvailable = PincodeService.isDeliveryAvailableSync(currentPin);
+      final loc = PincodeService.getPincodeLocationInfoSync(currentPin);
+      statusMessage = isAvailable
+          ? (loc != null ? '✓ Deliverable to $loc' : '✓ Deliverable to $currentPin')
+          : 'Delivery not available for this pincode yet';
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (sheetContext, setModalState) {
+            void checkPin(String val) {
+              final clean = val.trim().replaceAll(RegExp(r'\D'), '');
+              if (clean.length == 6) {
+                final available = PincodeService.isDeliveryAvailableSync(clean);
+                final loc = PincodeService.getPincodeLocationInfoSync(clean);
+                setModalState(() {
+                  isAvailable = available;
+                  statusMessage = available
+                      ? (loc != null ? '✓ Deliverable to $loc' : '✓ Delivery available in Tricity region')
+                      : 'Sorry, delivery is currently not available to $clean.';
+                });
+              } else {
+                setModalState(() {
+                  isAvailable = null;
+                  statusMessage = null;
+                });
+              }
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.lightPinkBackground,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.location_on_rounded,
+                            color: AppTheme.primaryColor,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Select Delivery Location',
+                                style: GoogleFonts.playfairDisplay(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Chandigarh, Mohali & Panchkula (Tricity)',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.grey),
+                          onPressed: () => Navigator.pop(sheetContext),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isAvailable == true
+                              ? const Color(0xFF2E7D32)
+                              : (isAvailable == false
+                                  ? Colors.red.shade400
+                                  : Colors.grey.shade300),
+                          width: 1.5,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: controller,
+                              autofocus: true,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 2.0,
+                              ),
+                              onChanged: checkPin,
+                              decoration: InputDecoration(
+                                hintText: 'Enter 6-Digit Delivery Location Pincode',
+                                hintStyle: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  letterSpacing: 0,
+                                  color: Colors.grey.shade400,
+                                  fontWeight: FontWeight.normal,
+                                ),
+                                counterText: '',
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                              ),
+                            ),
+                          ),
+                          if (controller.text.isNotEmpty)
+                            IconButton(
+                              icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+                              onPressed: () {
+                                controller.clear();
+                                checkPin('');
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (statusMessage != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: isAvailable == true
+                              ? const Color(0xFFE8F5E9)
+                              : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isAvailable == true ? Icons.check_circle : Icons.error_outline,
+                              size: 16,
+                              color: isAvailable == true
+                                  ? const Color(0xFF2E7D32)
+                                  : Colors.red.shade700,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                statusMessage!,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: isAvailable == true
+                                      ? const Color(0xFF2E7D32)
+                                      : Colors.red.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    Builder(
+                      builder: (context) {
+                        final cleanPin = controller.text.trim().replaceAll(RegExp(r'\D'), '');
+                        final bool isPinComplete = cleanPin.length == 6;
+
+                        return SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isPinComplete
+                                ? () async {
+                                    await PincodeService.saveUserPincode(cleanPin);
+                                    if (context.mounted) {
+                                      Navigator.pop(sheetContext);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Delivery location updated to $cleanPin 📍'),
+                                          backgroundColor: const Color(0xFF2E7D32),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryColor,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: Colors.grey.shade300,
+                              disabledForegroundColor: Colors.grey.shade500,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'Confirm Location',
+                              style: GoogleFonts.inter(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _initProducts() {
@@ -420,40 +690,93 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Image.asset(
               'assets/images/logo.png',
-              height: 42,
+              height: 38,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => const Icon(
                 Icons.local_florist,
                 color: AppTheme.primaryColor,
-                size: 30,
+                size: 26,
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'FLOWER',
-                  style: GoogleFonts.playfairDisplay(
-                    color: AppTheme.primaryColor,
-                    fontSize: 19.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
-                    height: 1.0,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Flower ',
+                        style: GoogleFonts.playfairDisplay(
+                          color: AppTheme.primaryColor,
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      Text(
+                        'Studio',
+                        style: GoogleFonts.playfairDisplay(
+                          color: const Color(0xFF2E7D32),
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'S T U D I O',
-                  style: GoogleFonts.playfairDisplay(
-                    color: const Color(0xFF2E7D32),
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 3.0,
+                  const SizedBox(height: 2),
+                  GestureDetector(
+                    onTap: () => _showPincodeBottomSheet(context),
+                    child: ValueListenableBuilder<String?>(
+                      valueListenable: PincodeService.savedPincodeNotifier,
+                      builder: (context, savedPin, _) {
+                        final hasPin = savedPin != null && savedPin.isNotEmpty;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 11.5,
+                              color: hasPin ? const Color(0xFF2E7D32) : Colors.red.shade600,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              'Deliver To: ',
+                              style: GoogleFonts.inter(
+                                fontSize: 10,
+                                color: AppTheme.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                hasPin ? savedPin : 'Enter Pincode',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 10,
+                                  color: hasPin ? const Color(0xFF2E7D32) : Colors.red.shade600,
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 1),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 13,
+                              color: hasPin ? const Color(0xFF2E7D32) : Colors.red.shade600,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

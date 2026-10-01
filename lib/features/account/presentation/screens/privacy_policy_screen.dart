@@ -63,7 +63,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'FlowerStudio Privacy Commitment',
+                              'Flower Studio Privacy Commitment',
                               style: GoogleFonts.inter(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -82,7 +82,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'At FlowerStudio by Pushpraj ("we", "our", or "us"), accessible from https://flowerstudiobypushpraj.com, protecting your personal information is one of our utmost priorities. This Privacy Policy documents how we collect, handle, and safeguard your data.',
+                    'At Flower Studio by Pushpraj ("we", "our", or "us"), accessible from https://flowerstudiobypushpraj.com, protecting your personal information is one of our utmost priorities. This Privacy Policy documents how we collect, handle, and safeguard your data.',
                     style: GoogleFonts.inter(fontSize: 13, height: 1.5, color: Colors.grey.shade800),
                   ),
                 ],
@@ -155,7 +155,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               title: '6. Grievance Officer & Contact',
               content: [
                 'If you have any questions, concerns, or requests regarding this policy or data safety, please reach out to us:',
-                'Brand: FlowerStudio by Pushpraj',
+                'Brand: Flower Studio by Pushpraj',
                 'Email: ankitsaini5.in@gmail.com',
                 'Phone: +91 93354 01435',
                 'Website: https://flowerstudiobypushpraj.com',
@@ -165,7 +165,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Center(
               child: Text(
-                '© 2026 FlowerStudio by Pushpraj. All Rights Reserved.',
+                '© 2026 Flower Studio by Pushpraj. All Rights Reserved.',
                 style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade500),
               ),
             ),

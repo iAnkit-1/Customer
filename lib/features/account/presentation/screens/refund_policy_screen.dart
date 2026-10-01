@@ -64,7 +64,7 @@ class RefundPolicyScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'FlowerStudio by Pushpraj',
+                              'Flower Studio by Pushpraj',
                               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                             ),
                           ],

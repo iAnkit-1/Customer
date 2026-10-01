@@ -174,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'FlowerStudio Application',
+                          'Flower Studio Application',
                           style: GoogleFonts.inter(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -210,7 +210,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 32),
             Center(
               child: Text(
-                '© 2026 FlowerStudio by Pushpraj',
+                '© 2026 Flower Studio by Pushpraj',
                 style: GoogleFonts.inter(fontSize: 11.5, color: Colors.grey.shade500),
               ),
             ),
