@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/product.dart';
-import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
-import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/features/products/presentation/widgets/cake_addons_bottom_sheet.dart';
+import 'package:flower_studio/features/products/presentation/widgets/extra_special_bottom_sheet.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/api_service.dart';
@@ -180,36 +178,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         initialSelectedQuantities: _selectedAddOnQuantities,
       );
     } else {
-      _performAddToCartDirect();
+      ExtraSpecialBottomSheet.show(
+        context: context,
+        product: widget.product,
+        quantity: _quantity,
+        allDbProducts: _allDbProducts,
+        initialSelectedAddOns: _selectedAddOns,
+        initialSelectedQuantities: _selectedAddOnQuantities,
+      );
     }
-  }
-
-  void _performAddToCartDirect({List<CartAddOn>? customAddOns}) {
-    final cartProvider =
-        Provider.of<CartProvider>(context, listen: false);
-
-    final List<CartAddOn> addOnsList = customAddOns ??
-        _selectedAddOns.map((addOnProd) {
-          final qty =
-              _selectedAddOnQuantities[addOnProd.id] ?? 1;
-
-          return CartAddOn(
-            product: addOnProd,
-            quantity: qty,
-          );
-        }).toList();
-
-    cartProvider.addItem(
-      product: widget.product,
-      quantity: _quantity,
-      addOns: addOnsList,
-    );
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const CartScreen(),
-      ),
-    );
   }
 
   // ============================================================
@@ -238,214 +215,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // ============================================================
 
   void _showExtraSpecialBottomSheet() {
-    showModalBottomSheet(
+    ExtraSpecialBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        String activeCategory = 'All';
-
-        final List<Map<String, String>> categories = [
-          {'id': 'All', 'name': 'All ✨'},
-          {'id': 'flower', 'name': 'Flowers'},
-          {'id': 'hamper', 'name': 'Hampers'},
-          {'id': 'plants', 'name': 'Plants'},
-          {'id': 'cake', 'name': 'Cakes'},
-          {'id': 'jewellery', 'name': 'Floral Jewellery'},
-        ];
-
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final List<Product> availableProducts =
-                _allDbProducts.where((p) {
-              final cat = p.category.toLowerCase();
-
-              if (cat == 'daily' ||
-                  cat == 'pooja' ||
-                  cat == 'custom') {
-                return false;
-              }
-
-              if (activeCategory == 'All') {
-                return true;
-              }
-
-              return cat == activeCategory.toLowerCase();
-            }).toList();
-
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.78,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                    ),
-                    child: Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Make Extra Special ✨',
-                              style: GoogleFonts.inter(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Add handcrafted gifts to complete your order',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: AppTheme.textPrimary,
-                          ),
-                          onPressed: () =>
-                              Navigator.pop(sheetContext),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final cat = categories[index];
-
-                        final isSelected =
-                            activeCategory == cat['id'];
-
-                        return ChoiceChip(
-                          label: Text(cat['name']!),
-                          selected: isSelected,
-                          selectedColor:
-                              AppTheme.primaryColor,
-                          backgroundColor:
-                              Colors.grey.shade100,
-                          labelStyle: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            color: isSelected
-                                ? Colors.white
-                                : AppTheme.textPrimary,
-                          ),
-                          onSelected: (selected) {
-                            if (selected) {
-                              setSheetState(() {
-                                activeCategory = cat['id']!;
-                              });
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  Expanded(
-                    child: availableProducts.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No products found in this category.',
-                              style: GoogleFonts.inter(
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          )
-                        : GridView.builder(
-                            padding:
-                                const EdgeInsets.fromLTRB(
-                              16,
-                              0,
-                              16,
-                              20,
-                            ),
-                            itemCount:
-                                availableProducts.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: 0.64,
-                            ),
-                            itemBuilder:
-                                (context, index) {
-                              final item =
-                                  availableProducts[index];
-
-                              return GestureDetector(
-                                onTap: () {
-                                  Navigator.pop(
-                                    sheetContext,
-                                  );
-
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          ProductDetailScreen(
-                                        product: item,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: ProductCard(
-                                  product: item,
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      product: widget.product,
+      quantity: _quantity,
+      allDbProducts: _allDbProducts,
+      initialSelectedAddOns: _selectedAddOns,
+      initialSelectedQuantities: _selectedAddOnQuantities,
     );
   }
 
