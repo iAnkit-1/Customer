@@ -7,6 +7,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
+import 'package:flower_studio/features/products/presentation/widgets/cake_addons_bottom_sheet.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/api_service.dart';
@@ -115,10 +116,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   // ============================================================
-  // ADD TO CART
+  // CAKE PRODUCT CHECK & ADD TO CART
   // ============================================================
 
-  void _addToCart() {
+  bool get _isCakeProduct {
+    final cat = widget.product.category.toLowerCase().trim();
+    final subCat = widget.product.subCategory.toLowerCase().trim();
+    final title = widget.product.title.toLowerCase().trim();
+    final tags = widget.product.tags.map((t) => t.toLowerCase().trim()).toList();
+
+    return cat.contains('cake') ||
+        subCat.contains('cake') ||
+        title.contains('cake') ||
+        tags.contains('cake') ||
+        tags.contains('cakes');
+  }
+
+  void _onAddToCartPressed() {
     final pin = _pincodeController.text.trim();
 
     if (pin.length != 6 ||
@@ -142,19 +156,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       return;
     }
 
+    if (_isCakeProduct) {
+      CakeAddonsBottomSheet.show(
+        context: context,
+        product: widget.product,
+        quantity: _quantity,
+        allDbProducts: _allDbProducts,
+        initialSelectedAddOns: _selectedAddOns,
+        initialSelectedQuantities: _selectedAddOnQuantities,
+      );
+    } else {
+      _performAddToCartDirect();
+    }
+  }
+
+  void _performAddToCartDirect({List<CartAddOn>? customAddOns}) {
     final cartProvider =
         Provider.of<CartProvider>(context, listen: false);
 
-    final List<CartAddOn> addOnsList =
+    final List<CartAddOn> addOnsList = customAddOns ??
         _selectedAddOns.map((addOnProd) {
-      final qty =
-          _selectedAddOnQuantities[addOnProd.id] ?? 1;
+          final qty =
+              _selectedAddOnQuantities[addOnProd.id] ?? 1;
 
-      return CartAddOn(
-        product: addOnProd,
-        quantity: qty,
-      );
-    }).toList();
+          return CartAddOn(
+            product: addOnProd,
+            quantity: qty,
+          );
+        }).toList();
 
     cartProvider.addItem(
       product: widget.product,
@@ -1575,7 +1604,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: _addToCart,
+                      onPressed: _onAddToCartPressed,
                       icon: const Icon(
                         Icons
                             .shopping_cart_outlined,
