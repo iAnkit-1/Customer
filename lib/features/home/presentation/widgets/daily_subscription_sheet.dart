@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 
 class DailySubscriptionSheet extends StatefulWidget {
@@ -216,7 +216,7 @@ class _DailySubscriptionSheetState extends State<DailySubscriptionSheet> {
     final startDateStr = DateFormat('dd MMM yyyy').format(_startDate);
 
     try {
-      // Save subscription request to Firestore
+      // Submit subscription request via backend API
       final subscriptionData = {
         'type': 'daily_flowers_subscription',
         'planId': plan['id'],
@@ -231,14 +231,10 @@ class _DailySubscriptionSheetState extends State<DailySubscriptionSheet> {
         'deliveryAddress': address,
         'specialNotes': _specialNotesController.text.trim(),
         'status': 'pending_confirmation',
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': DateTime.now().toIso8601String(),
       };
 
-      try {
-        await FirebaseFirestore.instance.collection('subscriptions').add(subscriptionData);
-      } catch (e) {
-        debugPrint('Firestore subscription logging error: $e');
-      }
+      await ApiService.submitSubscription(subscriptionData);
 
       if (mounted) {
         setState(() {

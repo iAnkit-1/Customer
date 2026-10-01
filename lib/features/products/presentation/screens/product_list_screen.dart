@@ -152,17 +152,30 @@ class _ProductListScreenState extends State<ProductListScreen> {
   }
 
   List<String> _getSubcategoriesForCategory(String catId) {
-    final clean = catId.toLowerCase();
+    final clean = catId.toLowerCase().trim();
     Set<String> subcats = {'All'};
 
     if (_realDbProducts != null) {
       for (final p in _realDbProducts!) {
-        if (clean == 'all' ||
-            p.category.toLowerCase().contains(clean) ||
-            clean.contains(p.category.toLowerCase())) {
-          if (p.subCategory.trim().isNotEmpty) {
-            subcats.add(p.subCategory.trim());
-          }
+        final pCat = p.category.toLowerCase().trim();
+        final isAddonOrAccessory = pCat == 'cake accessories' ||
+            pCat == 'cake accessory' ||
+            pCat == 'cake topper' ||
+            pCat == 'cake toppers' ||
+            pCat == 'greeting card' ||
+            pCat == 'greeting cards';
+
+        bool matches = false;
+        if (clean == 'all') {
+          matches = !isAddonOrAccessory;
+        } else if (clean == 'cake' || clean == 'cakes') {
+          matches = (pCat == 'cake' || pCat == 'cakes') && !isAddonOrAccessory;
+        } else {
+          matches = pCat == clean || pCat.replaceAll(' ', '') == clean.replaceAll(' ', '');
+        }
+
+        if (matches && p.subCategory.trim().isNotEmpty) {
+          subcats.add(p.subCategory.trim());
         }
       }
     }
@@ -701,11 +714,29 @@ class _ProductListScreenState extends State<ProductListScreen> {
     final String query = _searchController.text.toLowerCase().trim();
 
     List<Product> filteredProducts = allProducts.where((product) {
+      final cleanCat = product.category.toLowerCase().trim();
+      final isAddonOrAccessory = cleanCat == 'cake accessories' ||
+          cleanCat == 'cake accessory' ||
+          cleanCat == 'cake topper' ||
+          cleanCat == 'cake toppers' ||
+          cleanCat == 'greeting card' ||
+          cleanCat == 'greeting cards';
+
       // 1. Category Filter
-      final matchesCategory = _selectedCategory == 'All' ||
-          product.category.toLowerCase() == _selectedCategory.toLowerCase() ||
-          product.category.toLowerCase().contains(_selectedCategory.toLowerCase()) ||
-          _selectedCategory.toLowerCase().contains(product.category.toLowerCase());
+      final selectedCatClean = _selectedCategory.toLowerCase().trim();
+      bool matchesCategory = false;
+
+      if (selectedCatClean == 'all') {
+        // "All Gifts" excludes cake accessories, cake toppers, greeting cards
+        matchesCategory = !isAddonOrAccessory;
+      } else if (selectedCatClean == 'cake' || selectedCatClean == 'cakes') {
+        // Strictly only cake/cakes, NEVER cake accessories or cake toppers
+        matchesCategory = (cleanCat == 'cake' || cleanCat == 'cakes') && !isAddonOrAccessory;
+      } else {
+        // Other categories (e.g. flower, hamper, plants, jewellery, gift, etc.)
+        matchesCategory = cleanCat == selectedCatClean ||
+            cleanCat.replaceAll(' ', '') == selectedCatClean.replaceAll(' ', '');
+      }
 
       // 2. Subcategory Filter
       final matchesSubCat = _selectedSubCategory == 'All' ||

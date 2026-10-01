@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -676,43 +675,6 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
     final userPhone =
         user.phoneNumber ?? fallbackPhoneNumber;
 
-    // Save/Sync new entry to Firestore database under 'users' collection
-    try {
-      final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-      final docSnap = await userDocRef.get();
-      final nowIso = DateTime.now().toIso8601String();
-
-      if (!docSnap.exists) {
-        await userDocRef.set({
-          'uid': user.uid,
-          'phoneNumber': userPhone,
-          'provider': 'phone',
-          'createdAt': nowIso,
-          'lastSignedIn': nowIso,
-          'fullName': user.displayName ?? '',
-          'email': user.email ?? '',
-        }, SetOptions(merge: true));
-        debugPrint('[Firestore Sync] Created user entry in Firestore for UID: ${user.uid}');
-      } else {
-        await userDocRef.update({
-          'lastSignedIn': nowIso,
-        });
-        debugPrint('[Firestore Sync] Updated lastSignedIn for UID: ${user.uid}');
-      }
-
-      // Maintain document by phone number as well
-      final phoneDocRef = FirebaseFirestore.instance.collection('users').doc(userPhone);
-      await phoneDocRef.set({
-        'uid': user.uid,
-        'phoneNumber': userPhone,
-        'provider': 'phone',
-        'createdAt': nowIso,
-        'lastSignedIn': nowIso,
-      }, SetOptions(merge: true));
-    } catch (fsErr) {
-      debugPrint('[Firestore Sync Warning]: $fsErr');
-    }
-
     debugPrint(
       'Firebase user authenticated: $userPhone',
     );
@@ -816,34 +778,17 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
         final userEmail = user.email ?? googleUser.email;
         final userName = user.displayName ?? googleUser.displayName ?? '';
 
-        // Store/Sync Google user profile entry in Firestore
-        try {
-          final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-          final nowIso = DateTime.now().toIso8601String();
-          final docSnap = await userDocRef.get();
-
-          if (!docSnap.exists) {
-            await userDocRef.set({
-              'uid': user.uid,
-              'phoneNumber': userPhone,
-              'provider': 'google',
-              'createdAt': nowIso,
-              'lastSignedIn': nowIso,
-              'fullName': userName,
-              'email': userEmail,
-              'photoUrl': user.photoURL ?? googleUser.photoUrl ?? '',
-            }, SetOptions(merge: true));
-            debugPrint('[Firestore Sync] Created Google User entry in Firestore for UID: ${user.uid}');
-          } else {
-            await userDocRef.update({
-              'lastSignedIn': nowIso,
-              if (userName.isNotEmpty) 'fullName': userName,
-              if (userEmail.isNotEmpty) 'email': userEmail,
-            });
-            debugPrint('[Firestore Sync] Updated lastSignedIn for Google UID: ${user.uid}');
-          }
-        } catch (fsErr) {
-          debugPrint('[Google Auth Firestore Sync Warning]: $fsErr');
+        // Sync user profile via Backend API
+        if (googleAuth.idToken != null) {
+          ApiService.verifyFirebaseToken(
+            idToken: googleAuth.idToken!,
+            phoneNumber: userPhone,
+            fullName: userName,
+            email: userEmail,
+          ).catchError((err) {
+            debugPrint('[Google Auth Backend Sync Warning]: $err');
+            return <String, dynamic>{'success': false};
+          });
         }
 
         // Save session in SharedPreferences

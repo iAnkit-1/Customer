@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/api_service.dart';
 
 class Product {
@@ -100,12 +99,18 @@ class Product {
     }
 
     DateTime? parsedCreatedAt;
-    if (data['createdAt'] is Timestamp) {
-      parsedCreatedAt = (data['createdAt'] as Timestamp).toDate();
-    } else if (data['createdAt'] is String && (data['createdAt'] as String).isNotEmpty) {
-      parsedCreatedAt = DateTime.tryParse(data['createdAt'] as String);
-    } else if (data['createdAt'] is int) {
-      parsedCreatedAt = DateTime.fromMillisecondsSinceEpoch(data['createdAt'] as int);
+    final rawCreatedAt = data['createdAt'];
+    if (rawCreatedAt is String && rawCreatedAt.isNotEmpty) {
+      parsedCreatedAt = DateTime.tryParse(rawCreatedAt);
+    } else if (rawCreatedAt is int) {
+      parsedCreatedAt = DateTime.fromMillisecondsSinceEpoch(rawCreatedAt);
+    } else if (rawCreatedAt is num) {
+      parsedCreatedAt = DateTime.fromMillisecondsSinceEpoch(rawCreatedAt.toInt());
+    } else if (rawCreatedAt != null) {
+      try {
+        final dynamic dyn = rawCreatedAt;
+        parsedCreatedAt = dyn.toDate?.call() ?? DateTime.tryParse(rawCreatedAt.toString());
+      } catch (_) {}
     }
 
     return Product(
@@ -131,11 +136,6 @@ class Product {
       availableCombos: parsedCombos,
       createdAt: parsedCreatedAt,
     );
-  }
-
-  factory Product.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return Product.fromMap(data, doc.id);
   }
 
   Map<String, dynamic> toMap() {

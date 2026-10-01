@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -215,15 +214,13 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
         }
       }
 
-      // 2. Load Firestore User Addresses (if user is authenticated)
+      // 2. Load User Addresses via Backend API
       final user = FirebaseAuth.instance.currentUser;
-      if (user != null || phone.isNotEmpty) {
-        final docId = user?.uid ?? phone;
+      if (phone.isNotEmpty) {
         try {
-          final docSnap = await FirebaseFirestore.instance.collection('users').doc(docId).get();
-          if (docSnap.exists) {
-            final data = docSnap.data();
-            final rawAddresses = data?['addresses'] as List<dynamic>? ?? [];
+          final profile = await ApiService.getUserProfile(phone);
+          if (profile != null) {
+            final rawAddresses = profile['addresses'] as List<dynamic>? ?? [];
             for (var item in rawAddresses) {
               if (item is Map<String, dynamic>) {
                 final addr = SavedAddress.fromJson(item);
@@ -233,8 +230,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               }
             }
           }
-        } catch (fsErr) {
-          debugPrint('Error loading Firestore addresses: $fsErr');
+        } catch (apiErr) {
+          debugPrint('[Checkout] Error loading profile addresses: $apiErr');
         }
       }
 
@@ -302,15 +299,13 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
       final user = FirebaseAuth.instance.currentUser;
       final phone = prefs.getString('user_phone') ?? '';
 
-      if (user != null) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'addresses': jsonList,
-        }, SetOptions(merge: true));
-      }
-      if (phone.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('users').doc(phone).set({
-          'addresses': jsonList,
-        }, SetOptions(merge: true));
+      // Sync to backend user profile
+      if (phone.isNotEmpty || user != null) {
+        await ApiService.updateUserProfile(
+          phoneNumber: phone,
+          userId: user?.uid,
+          addresses: jsonList,
+        );
       }
     } catch (e) {
       debugPrint('Error syncing addresses to storage: $e');

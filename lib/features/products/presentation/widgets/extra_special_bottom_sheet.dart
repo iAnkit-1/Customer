@@ -132,7 +132,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
     final cat = p.category.toLowerCase().trim();
     final subCat = p.subCategory.toLowerCase().trim();
 
-    // Never show daily or custom
+    // Never show daily flowers or custom orders
     if (cat == 'daily' || cat == 'custom' || subCat.contains('daily') || subCat.contains('custom')) {
       return false;
     }
@@ -141,11 +141,19 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
       return true;
     }
 
-    final query = catId.toLowerCase();
-    return cat.contains(query) ||
-        query.contains(cat) ||
-        subCat.contains(query) ||
-        query.contains(subCat);
+    final query = catId.toLowerCase().trim();
+    if (query == 'cake' || query == 'cakes') {
+      return (cat == 'cake' || cat == 'cakes') &&
+          cat != 'cake accessories' &&
+          cat != 'cake accessory' &&
+          cat != 'cake topper' &&
+          cat != 'cake toppers';
+    }
+
+    return cat == query ||
+        cat.replaceAll(' ', '') == query.replaceAll(' ', '') ||
+        subCat == query ||
+        subCat.contains(query);
   }
 
   void _proceedToCart({required bool includeAddons}) {

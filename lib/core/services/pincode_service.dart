@@ -1,6 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 
 /// Service managing delivery serviceable pincodes for Chandigarh, Mohali & Panchkula (Tricity)
 class PincodeService {
@@ -122,22 +124,18 @@ class PincodeService {
     '133302': 'Pinjore (Panchkula Region)',
   };
 
-  /// Initialize service and fetch latest delivery pincodes from Firestore collection 'delivery_pincodes'
+  /// Initialize service and fetch latest delivery pincodes from backend REST API
   static Future<void> initialize() async {
     if (_isInitialized && _cachedPincodes.isNotEmpty) return;
 
     _cachedPincodes.addAll(_defaultTricityPincodes.keys);
 
     try {
-      final docSnap = await FirebaseFirestore.instance
-          .collection('delivery_pincodes')
-          .doc('tricity')
-          .get()
-          .timeout(const Duration(seconds: 4));
-
-      if (docSnap.exists) {
-        final data = docSnap.data();
-        final rawList = data?['pincodes'] as List<dynamic>?;
+      final url = Uri.parse('${ApiService.baseUrl}/delivery-charges/pincodes');
+      final res = await http.get(url).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body);
+        final rawList = data['pincodes'] as List<dynamic>?;
         if (rawList != null && rawList.isNotEmpty) {
           _cachedPincodes.clear();
           for (var p in rawList) {
@@ -147,33 +145,13 @@ class PincodeService {
             }
           }
         }
-      } else {
-        // Document doesn't exist in Firestore yet: seed it in background
-        _seedDefaultPincodesToFirestore();
       }
     } catch (e) {
-      debugPrint('[PincodeService] Notice loading Firestore delivery_pincodes: $e (using built-in Tricity list)');
+      debugPrint('[PincodeService] Notice loading delivery pincodes from API: $e (using built-in Tricity list)');
     }
 
     await loadUserPincode();
     _isInitialized = true;
-  }
-
-  /// Seeds default Tricity pincodes into Firestore collection 'delivery_pincodes/tricity'
-  static Future<void> _seedDefaultPincodesToFirestore() async {
-    try {
-      await FirebaseFirestore.instance
-          .collection('delivery_pincodes')
-          .doc('tricity')
-          .set({
-        'region': 'Chandigarh, Panchkula & Mohali (Tricity)',
-        'pincodes': _defaultTricityPincodes.keys.toList(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      debugPrint('[PincodeService] Successfully seeded delivery_pincodes/tricity in Firestore');
-    } catch (e) {
-      debugPrint('[PincodeService] Background seeding notice: $e');
-    }
   }
 
   /// Synchronous check if a given 6-digit pincode is serviceable

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flower_studio/core/models/product.dart';
 
 class ApiService {
@@ -217,6 +216,73 @@ class ApiService {
     return null;
   }
 
+  /// Update user profile & addresses via Backend API
+  static Future<bool> updateUserProfile({
+    String? phoneNumber,
+    String? userId,
+    String? fullName,
+    String? email,
+    List<Map<String, dynamic>>? addresses,
+  }) async {
+    final url = Uri.parse('$baseUrl/auth/profile');
+    try {
+      final payload = <String, dynamic>{
+        if (phoneNumber != null && phoneNumber.isNotEmpty) 'phoneNumber': phoneNumber,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (fullName != null) 'fullName': fullName,
+        if (email != null) 'email': email,
+        if (addresses != null) 'addresses': addresses,
+      };
+
+      final response = await http.put(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      ).timeout(const Duration(seconds: 8));
+
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('[ApiService] updateUserProfile notice: $e');
+      return false;
+    }
+  }
+
+  /// Submit custom order inquiry to backend API
+  static Future<Map<String, dynamic>> submitCustomOrder(Map<String, dynamic> data) async {
+    final url = Uri.parse('$baseUrl/orders/custom');
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(data),
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] submitCustomOrder notice: $e');
+    }
+    return {'success': false};
+  }
+
+  /// Submit daily flower subscription request to backend API
+  static Future<Map<String, dynamic>> submitSubscription(Map<String, dynamic> data) async {
+    final url = Uri.parse('$baseUrl/orders/subscriptions');
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(data),
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] submitSubscription notice: $e');
+    }
+    return {'success': false};
+  }
+
   /// Save Login Session to SharedPreferences with 7-Day Expiry Timestamp
   static Future<void> saveUserSession(Map<String, dynamic> user, String token) async {
     final prefs = await SharedPreferences.getInstance();
@@ -379,32 +445,55 @@ class ApiService {
     }
   }
 
-  /// Fetch placed orders from backend matching local stored order IDs
-  static Future<List<dynamic>> fetchMyOrders() async {
+  /// Fetch placed orders from backend API using userId, userPhone, or stored order IDs
+  static Future<List<dynamic>> fetchMyOrders({String? userId, String? userPhone}) async {
     final prefs = await SharedPreferences.getInstance();
-    final orderIds = prefs.getStringList('placed_orders') ?? [];
+    final savedOrderIds = prefs.getStringList('placed_orders') ?? [];
+    final phone = (userPhone != null && userPhone.isNotEmpty)
+        ? userPhone
+        : (prefs.getString('user_phone') ?? '');
 
-    if (orderIds.isEmpty) {
-      return [];
-    }
+    // 1. Try querying backend with userId or userPhone
+    if ((userId != null && userId.isNotEmpty) || phone.isNotEmpty) {
+      final queryParams = <String, String>{};
+      if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
+      if (phone.isNotEmpty) queryParams['userPhone'] = phone;
 
-    final url = Uri.parse('$baseUrl/orders/by-ids');
-    try {
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'orderIds': orderIds}),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return data['orders'] as List<dynamic>;
-      } else {
-        throw Exception('Failed to load orders history.');
+      final uri = Uri.parse('$baseUrl/orders').replace(queryParameters: queryParams);
+      try {
+        final response = await http.get(uri).timeout(const Duration(seconds: 8));
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          final orders = data['orders'] as List<dynamic>? ?? [];
+          if (orders.isNotEmpty) {
+            return orders;
+          }
+        }
+      } catch (e) {
+        debugPrint('[ApiService] fetchMyOrders query notice: $e');
       }
-    } catch (e) {
-      throw Exception('Unable to fetch orders: $e');
     }
+
+    // 2. Fallback to querying backend by locally saved order IDs
+    if (savedOrderIds.isNotEmpty) {
+      final url = Uri.parse('$baseUrl/orders/by-ids');
+      try {
+        final response = await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({'orderIds': savedOrderIds}),
+        ).timeout(const Duration(seconds: 8));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          return data['orders'] as List<dynamic>? ?? [];
+        }
+      } catch (e) {
+        debugPrint('[ApiService] fetchMyOrders by-ids notice: $e');
+      }
+    }
+
+    return [];
   }
 
   /// Store order ID locally in shared preferences (for tracking)
@@ -442,45 +531,16 @@ class ApiService {
   }
 
   static Future<List<Product>> _performFetchProducts() async {
-    try {
-      debugPrint('[Querying collection products...');
-      QuerySnapshot snapshot;
-      try {
-        snapshot = await FirebaseFirestore.instance
-            .collection('products')
-            .orderBy('createdAt', descending: true)
-            .get();
-      } catch (orderErr) {
-        debugPrint('[OrderBy createdAt failed ($orderErr), fetching default...');
-        snapshot = await FirebaseFirestore.instance.collection('products').get();
-      }
-
-      if (snapshot.docs.isNotEmpty) {
-        final products = snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList();
-        products.sort((a, b) {
-          if (a.createdAt != null && b.createdAt != null) {
-            return b.createdAt!.compareTo(a.createdAt!);
-          }
-          if (a.createdAt != null) return -1;
-          if (b.createdAt != null) return 1;
-          return 0;
-        });
-
-        _cachedProducts = products;
-        debugPrint('[ApiService] Successfully loaded ${products.length} products directly from Firestore (newest first).');
-        return products;
-      }
-    } catch (fsErr) {
-      debugPrint('[ApiService Firestore direct query]: $fsErr, trying REST API fallback');
-    }
-
-    final url = Uri.parse('$baseUrl/products');
+    final url = Uri.parse('$baseUrl/products?includeAll=true');
     try {
       final response = await http.get(url).timeout(const Duration(seconds: 10));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final list = data['products'] as List<dynamic>? ?? [];
-        final parsedProducts = list.map((item) => Product.fromMap(item as Map<String, dynamic>)).toList();
+        final parsedProducts = list
+            .map((item) => Product.fromMap(item as Map<String, dynamic>))
+            .toList();
+
         parsedProducts.sort((a, b) {
           if (a.createdAt != null && b.createdAt != null) {
             return b.createdAt!.compareTo(a.createdAt!);
@@ -491,12 +551,13 @@ class ApiService {
         });
 
         _cachedProducts = parsedProducts;
+        debugPrint('[ApiService] Successfully loaded ${parsedProducts.length} products from backend API (newest first).');
         return parsedProducts;
       } else {
         throw Exception('HTTP ${response.statusCode}: Failed to load products from API');
       }
     } catch (e) {
-      debugPrint('fetchProductsFromDb REST error: $e');
+      debugPrint('[ApiService] fetchProducts REST notice: $e');
       if (_cachedProducts != null && _cachedProducts!.isNotEmpty) {
         return _cachedProducts!;
       }

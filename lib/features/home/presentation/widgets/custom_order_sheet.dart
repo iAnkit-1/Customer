@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 
 class CustomOrderSheet extends StatefulWidget {
@@ -156,28 +156,27 @@ class _CustomOrderSheetState extends State<CustomOrderSheet> {
     final customOrderId = 'FS-CUST-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
     try {
-      // Save custom order inquiry to Firestore
+      // Submit custom order inquiry to backend API
       final customOrderData = {
         'id': customOrderId,
         'type': 'custom_order_inquiry',
         'category': _selectedCategory,
         'description': description,
         'approxBudget': _approxBudget,
+        'budget': _approxBudget,
         'expectedDeliveryDate': formattedDate,
+        'requiredDate': _deliveryDate.toIso8601String(),
         'deliveryTimeSlot': _selectedTimeSlot,
         'customerName': name,
         'customerPhone': phone,
+        'customerEmail': '$phone@flowerstudio.in',
         'deliveryAddress': address,
         'imagesCount': _selectedImages.length,
         'status': 'inquiry_received',
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': DateTime.now().toIso8601String(),
       };
 
-      try {
-        await FirebaseFirestore.instance.collection('custom_orders').doc(customOrderId).set(customOrderData);
-      } catch (e) {
-        debugPrint('Firestore custom order logging: $e');
-      }
+      await ApiService.submitCustomOrder(customOrderData);
 
       if (mounted) {
         setState(() {

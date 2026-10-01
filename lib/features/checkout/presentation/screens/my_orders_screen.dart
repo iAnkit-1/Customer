@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +24,6 @@ class MyOrdersScreen extends StatefulWidget {
 
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   static List<Map<String, dynamic>>? _cachedOrders;
-  StreamSubscription<QuerySnapshot>? _ordersSubscription;
 
   bool _isLoading = true;
   bool _isLoggedIn = true;
@@ -42,12 +40,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkAuthAndLoad();
     });
-  }
-
-  @override
-  void dispose() {
-    _ordersSubscription?.cancel();
-    super.dispose();
   }
 
   Future<void> _checkAuthAndLoad() async {
@@ -79,59 +71,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       });
     }
 
-    if (user != null) {
-      _setupRealtimeOrderListener(user.uid);
-    } else {
-      _loadOrdersFallback();
-    }
+    await _loadOrders(userId: user?.uid, userPhone: phone);
   }
 
-  void _setupRealtimeOrderListener(String uid) {
-    _ordersSubscription?.cancel();
-
-    // Query strictly matches Firestore Security Rule:
-    // allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-    final query = FirebaseFirestore.instance
-        .collection('orders')
-        .where('userId', isEqualTo: FirebaseAuth.instance.currentUser!.uid);
-
-    _ordersSubscription = query.snapshots().listen((snapshot) {
-      final List<Map<String, dynamic>> loadedOrders = [];
-
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
-        data['id'] = doc.id;
-        loadedOrders.add(data);
-      }
-
-      if (loadedOrders.isEmpty) {
-        _loadOrdersFallback();
-        return;
-      }
-
-      loadedOrders.sort((a, b) {
-        final aTime = a['createdAt'] ?? a['created_at'] ?? '';
-        final bTime = b['createdAt'] ?? b['created_at'] ?? '';
-        return bTime.toString().compareTo(aTime.toString());
-      });
-
-      _cachedOrders = loadedOrders;
-
-      if (mounted) {
-        setState(() {
-          _orders = loadedOrders;
-          _isLoading = false;
-        });
-      }
-    }, onError: (err) {
-      debugPrint('Firestore order stream error: $err');
-      _loadOrdersFallback();
-    });
-  }
-
-  Future<void> _loadOrdersFallback() async {
+  Future<void> _loadOrders({String? userId, String? userPhone}) async {
     try {
-      final apiOrders = await ApiService.fetchMyOrders();
+      final apiOrders = await ApiService.fetchMyOrders(userId: userId, userPhone: userPhone);
       final List<Map<String, dynamic>> loadedOrders = [];
       for (var item in apiOrders) {
         if (item is Map<String, dynamic>) {
@@ -151,6 +96,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         setState(() {
           _orders = loadedOrders;
           _isLoading = false;
+          _errorMessage = null;
         });
       }
     } catch (e) {
