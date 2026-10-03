@@ -550,29 +550,78 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                                 ),
 
                                 // ADD BUTTON / QUANTITY CONTROLLER
-                                if (qty == 0)
-                                  GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedAddonQuantities[item.id] = 1;
-                                        _selectedAddonProducts[item.id] = item;
-                                      });
-                                    },
-                                    child: Container(
+                                Builder(
+                                  builder: (context) {
+                                    final int maxStock = item.stock > 0 ? item.stock.toInt() : 999999;
+                                    final bool canAdd = item.stock > 0 ? (qty < maxStock) : true;
+                                    final bool isOutOfStock = item.stock <= 0;
+
+                                    if (qty == 0) {
+                                      return GestureDetector(
+                                        onTap: isOutOfStock
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _selectedAddonQuantities[item.id] = 1;
+                                                  _selectedAddonProducts[item.id] = item;
+                                                });
+                                              },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isOutOfStock ? Colors.grey.shade100 : Colors.white,
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
+                                              width: 1.2,
+                                            ),
+                                            boxShadow: isOutOfStock
+                                                ? []
+                                                : [
+                                                    BoxShadow(
+                                                      color: AppTheme.primaryColor.withOpacity(0.12),
+                                                      blurRadius: 4,
+                                                      offset: const Offset(0, 2),
+                                                    ),
+                                                  ],
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                isOutOfStock ? Icons.block : Icons.add,
+                                                color: isOutOfStock ? Colors.grey.shade500 : AppTheme.primaryColor,
+                                                size: 11,
+                                              ),
+                                              const SizedBox(width: 2),
+                                              Text(
+                                                isOutOfStock ? 'OUT' : 'ADD',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: isOutOfStock ? Colors.grey.shade500 : AppTheme.primaryColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }
+
+                                    return Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4.5,
+                                        horizontal: 4,
+                                        vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white,
+                                        color: AppTheme.primaryColor,
                                         borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: AppTheme.primaryColor,
-                                          width: 1.2,
-                                        ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppTheme.primaryColor.withOpacity(0.12),
+                                            color: AppTheme.primaryColor.withOpacity(0.3),
                                             blurRadius: 4,
                                             offset: const Offset(0, 2),
                                           ),
@@ -581,90 +630,56 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
-                                            Icons.add,
-                                            color: AppTheme.primaryColor,
-                                            size: 11,
+                                          GestureDetector(
+                                            onTap: () {
+                                              setState(() {
+                                                if (qty > 1) {
+                                                  _selectedAddonQuantities[item.id] = qty - 1;
+                                                } else {
+                                                  _selectedAddonQuantities.remove(item.id);
+                                                  _selectedAddonProducts.remove(item.id);
+                                                }
+                                              });
+                                            },
+                                            child: const Padding(
+                                              padding: EdgeInsets.symmetric(horizontal: 4),
+                                              child: Icon(
+                                                Icons.remove,
+                                                color: Colors.white,
+                                                size: 12,
+                                              ),
+                                            ),
                                           ),
-                                          const SizedBox(width: 2),
                                           Text(
-                                            'ADD',
+                                            '$qty',
                                             style: GoogleFonts.inter(
-                                              fontSize: 10,
+                                              color: Colors.white,
+                                              fontSize: 11,
                                               fontWeight: FontWeight.bold,
-                                              color: AppTheme.primaryColor,
+                                            ),
+                                          ),
+                                          GestureDetector(
+                                            onTap: canAdd
+                                                ? () {
+                                                    setState(() {
+                                                      _selectedAddonQuantities[item.id] = qty + 1;
+                                                    });
+                                                  }
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                                              child: Icon(
+                                                Icons.add,
+                                                color: canAdd ? Colors.white : Colors.white.withValues(alpha: 0.35),
+                                                size: 12,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                  )
-                                else
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.primaryColor,
-                                      borderRadius: BorderRadius.circular(10),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppTheme.primaryColor.withOpacity(0.3),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        GestureDetector(
-                                          onTap: () {
-                                            setState(() {
-                                              if (qty > 1) {
-                                                _selectedAddonQuantities[item.id] = qty - 1;
-                                              } else {
-                                                _selectedAddonQuantities.remove(item.id);
-                                                _selectedAddonProducts.remove(item.id);
-                                              }
-                                            });
-                                          },
-                                          child: const Padding(
-                                            padding: EdgeInsets.symmetric(horizontal: 4),
-                                            child: Icon(
-                                              Icons.remove,
-                                              color: Colors.white,
-                                              size: 12,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          '$qty',
-                                          style: GoogleFonts.inter(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        GestureDetector(
-                                          onTap: () {
-                                            setState(() {
-                                              _selectedAddonQuantities[item.id] = qty + 1;
-                                            });
-                                          },
-                                          child: const Padding(
-                                            padding: EdgeInsets.symmetric(horizontal: 4),
-                                            child: Icon(
-                                              Icons.add,
-                                              color: Colors.white,
-                                              size: 12,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                    );
+                                  },
+                                ),
                               ],
                             ),
                           ],

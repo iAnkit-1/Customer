@@ -51,11 +51,11 @@ class Product {
     final rawAddons = data['addons'] as Map<String, dynamic>? ?? {};
     final parsedAddons = rawAddons.map((k, v) => MapEntry(k, (v as num? ?? 0).toDouble()));
 
-    final num mrpVal = (data['mrp'] ?? data['originalPrice'] ?? 0) as num;
-    final num saleVal = (data['salePrice'] ?? data['price'] ?? 0) as num;
-    final num discVal = (data['discountPercentage'] ?? 0) as num;
-    final num ratVal = (data['ratings'] ?? data['rating'] ?? 4.5) as num;
-    final num stockVal = (data['stock'] ?? 0) as num;
+    final num mrpVal = (data['mrp'] is num) ? (data['mrp'] as num) : (num.tryParse(data['mrp']?.toString() ?? '') ?? (data['originalPrice'] is num ? data['originalPrice'] as num : (num.tryParse(data['originalPrice']?.toString() ?? '') ?? 0)));
+    final num saleVal = (data['salePrice'] is num) ? (data['salePrice'] as num) : (num.tryParse(data['salePrice']?.toString() ?? '') ?? (data['price'] is num ? data['price'] as num : (num.tryParse(data['price']?.toString() ?? '') ?? 0)));
+    final num discVal = (data['discountPercentage'] is num) ? (data['discountPercentage'] as num) : (num.tryParse(data['discountPercentage']?.toString() ?? '') ?? 0);
+    final num ratVal = (data['ratings'] is num) ? (data['ratings'] as num) : (num.tryParse(data['ratings']?.toString() ?? '') ?? (data['rating'] is num ? data['rating'] as num : (num.tryParse(data['rating']?.toString() ?? '') ?? 4.5)));
+    final num stockVal = (data['stock'] is num) ? (data['stock'] as num) : (num.tryParse(data['stock']?.toString() ?? '') ?? 0);
 
     final resolvedId = (data['id'] as String?)?.isNotEmpty == true
         ? data['id'] as String
@@ -185,6 +185,9 @@ class Product {
   });
   String get deliverySpeedText => isSameDayDelivery ? '60 Min Delivery' : 'Standard Delivery';
   int get discountPercent => discountPercentage.round();
+  int get stockCount => stock.toInt();
+  bool get isLowStock => stock > 0 && stock < 4;
+  bool get isOutOfStock => stock <= 0;
 
   List<String> get displayImages {
     if (images.isNotEmpty) {

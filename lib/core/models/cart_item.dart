@@ -13,6 +13,7 @@ class CartAddOn {
   });
 
   double get total => product.price * quantity;
+  double get mrpTotal => (product.mrp > 0 ? product.mrp : product.salePrice) * quantity;
 }
 
 class CartItem {
@@ -35,6 +36,7 @@ class CartItem {
   }) : addOns = addOns ?? [];
 
   double get subtotal => product.price * quantity;
+  double get mrpSubtotal => (product.mrp > 0 ? product.mrp : product.salePrice) * quantity;
 
   double get addOnsTotal {
     double total = 0.0;
@@ -44,7 +46,16 @@ class CartItem {
     return total;
   }
 
+  double get addOnsMrpTotal {
+    double total = 0.0;
+    for (var addOn in addOns) {
+      total += addOn.mrpTotal;
+    }
+    return total;
+  }
+
   double get total => subtotal + addOnsTotal + deliveryPrice;
+  double get totalMrp => mrpSubtotal + addOnsMrpTotal;
 }
 
 class CartProvider extends ChangeNotifier {
@@ -238,6 +249,32 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  int getQuantityInCart(String productId) {
+    int total = 0;
+    for (var item in _items) {
+      if (item.product.id == productId) {
+        total += item.quantity;
+      }
+      for (var addOn in item.addOns) {
+        if (addOn.product.id == productId) {
+          total += addOn.quantity;
+        }
+      }
+    }
+    return total;
+  }
+
+  int getRemainingStock(Product product) {
+    if (product.stock <= 0) return 0;
+    final int inCart = getQuantityInCart(product.id);
+    return (product.stock.toInt() - inCart).clamp(0, product.stock.toInt());
+  }
+
+  bool canAddMore(Product product) {
+    if (product.stock <= 0) return false;
+    return getQuantityInCart(product.id) < product.stock.toInt();
+  }
+
   void addItem({
     required Product product,
     int quantity = 1,
@@ -246,6 +283,16 @@ class CartProvider extends ChangeNotifier {
     String? deliverySlot,
     double deliveryPrice = 0.0,
   }) {
+    final int maxStock = product.stock > 0 ? product.stock.toInt() : 999999;
+    final int inCart = getQuantityInCart(product.id);
+    final int maxAllowedToAdd = (maxStock - inCart).clamp(0, maxStock);
+
+    if (maxAllowedToAdd <= 0 && product.stock > 0) {
+      return; // Reached maximum stock limit
+    }
+
+    final int actualQtyToAdd = product.stock > 0 ? quantity.clamp(1, maxAllowedToAdd) : quantity;
+
     // Check if the exact product with same date/slot already exists in cart.
     // If so, increment quantity.
     int index = _items.indexWhere((item) =>
@@ -255,22 +302,26 @@ class CartProvider extends ChangeNotifier {
         item.deliveryDate?.month == deliveryDate?.month);
 
     if (index >= 0) {
-      _items[index].quantity += quantity;
+      _items[index].quantity += actualQtyToAdd;
       // Add any new add-ons that aren't already added or update count
       if (addOns != null) {
         for (var addOn in addOns) {
+          final int addOnMaxStock = addOn.product.stock > 0 ? addOn.product.stock.toInt() : 999999;
           int addOnIndex = _items[index].addOns.indexWhere((existing) => existing.product.id == addOn.product.id);
           if (addOnIndex >= 0) {
-            _items[index].addOns[addOnIndex].quantity += addOn.quantity;
+            final int curQty = _items[index].addOns[addOnIndex].quantity;
+            final int addQty = (addOnMaxStock - curQty).clamp(0, addOn.quantity);
+            _items[index].addOns[addOnIndex].quantity += addQty;
           } else {
-            _items[index].addOns.add(addOn);
+            final int initQty = addOn.quantity.clamp(1, addOnMaxStock);
+            _items[index].addOns.add(CartAddOn(product: addOn.product, quantity: initQty));
           }
         }
       }
     } else {
       _items.add(CartItem(
         product: product,
-        quantity: quantity,
+        quantity: actualQtyToAdd,
         addOns: addOns,
         deliveryDate: deliveryDate,
         deliverySlot: deliverySlot,
@@ -297,7 +348,8 @@ class CartProvider extends ChangeNotifier {
 
   void updateQuantity(int index, int newQuantity) {
     if (index >= 0 && index < _items.length && newQuantity > 0) {
-      _items[index].quantity = newQuantity;
+      final maxStock = _items[index].product.stock > 0 ? _items[index].product.stock.toInt() : 999999;
+      _items[index].quantity = newQuantity.clamp(1, maxStock);
       notifyListeners();
     }
   }
@@ -305,7 +357,8 @@ class CartProvider extends ChangeNotifier {
   void updateQuantityByProductId(String productId, int newQuantity) {
     int index = _items.indexWhere((item) => item.product.id == productId);
     if (index >= 0 && newQuantity > 0) {
-      _items[index].quantity = newQuantity;
+      final maxStock = _items[index].product.stock > 0 ? _items[index].product.stock.toInt() : 999999;
+      _items[index].quantity = newQuantity.clamp(1, maxStock);
       notifyListeners();
     } else if (index >= 0 && newQuantity <= 0) {
       _items.removeAt(index);
@@ -337,12 +390,18 @@ class CartProvider extends ChangeNotifier {
   void addAddOnToItem(int itemIndex, Product addOn) {
     if (itemIndex >= 0 && itemIndex < _items.length) {
       int addOnIndex = _items[itemIndex].addOns.indexWhere((existing) => existing.product.id == addOn.id);
+      final int addOnMaxStock = addOn.stock > 0 ? addOn.stock.toInt() : 999999;
       if (addOnIndex >= 0) {
-        _items[itemIndex].addOns[addOnIndex].quantity++;
+        if (_items[itemIndex].addOns[addOnIndex].quantity < addOnMaxStock) {
+          _items[itemIndex].addOns[addOnIndex].quantity++;
+          notifyListeners();
+        }
       } else {
-        _items[itemIndex].addOns.add(CartAddOn(product: addOn, quantity: 1));
+        if (addOnMaxStock > 0) {
+          _items[itemIndex].addOns.add(CartAddOn(product: addOn, quantity: 1));
+          notifyListeners();
+        }
       }
-      notifyListeners();
     }
   }
 
@@ -360,7 +419,9 @@ class CartProvider extends ChangeNotifier {
         if (newQty <= 0) {
           _items[itemIndex].addOns.removeAt(addOnIndex);
         } else {
-          _items[itemIndex].addOns[addOnIndex].quantity = newQty;
+          final addOnProd = _items[itemIndex].addOns[addOnIndex].product;
+          final maxStock = addOnProd.stock > 0 ? addOnProd.stock.toInt() : 999999;
+          _items[itemIndex].addOns[addOnIndex].quantity = newQty.clamp(1, maxStock);
         }
         notifyListeners();
       }
@@ -375,6 +436,14 @@ class CartProvider extends ChangeNotifier {
     return total;
   }
 
+  double get itemsMrpSubtotal {
+    double total = 0.0;
+    for (var item in _items) {
+      total += item.mrpSubtotal;
+    }
+    return total;
+  }
+
   double get addOnsSubtotal {
     double total = 0.0;
     for (var item in _items) {
@@ -382,6 +451,16 @@ class CartProvider extends ChangeNotifier {
     }
     return total;
   }
+
+  double get addOnsMrpSubtotal {
+    double total = 0.0;
+    for (var item in _items) {
+      total += item.addOnsMrpTotal;
+    }
+    return total;
+  }
+
+  double get totalMrp => itemsMrpSubtotal + addOnsMrpSubtotal + _selectedCardPrice;
 
   double get deliveryTotal {
     double total = 0.0;

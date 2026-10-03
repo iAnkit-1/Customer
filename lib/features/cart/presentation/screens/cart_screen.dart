@@ -496,14 +496,26 @@ class _CartScreenState extends State<CartScreen> {
                                                           ),
                                                         ),
                                                       ),
-                                                      InkWell(
-                                                        onTap: () {
-                                                          cartProvider.updateQuantity(index, item.quantity + 1);
+                                                      Builder(
+                                                        builder: (context) {
+                                                          final int maxStock = item.product.stock > 0 ? item.product.stock.toInt() : 999999;
+                                                          final bool canIncrement = item.product.stock > 0 ? (item.quantity < maxStock) : true;
+                                                          return InkWell(
+                                                            onTap: canIncrement
+                                                                ? () {
+                                                                    cartProvider.updateQuantity(index, item.quantity + 1);
+                                                                  }
+                                                                : null,
+                                                            child: Padding(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                              child: Icon(
+                                                                Icons.add,
+                                                                size: 14,
+                                                                color: canIncrement ? AppTheme.errorColor : Colors.grey.shade300,
+                                                              ),
+                                                            ),
+                                                          );
                                                         },
-                                                        child: const Padding(
-                                                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                          child: Icon(Icons.add, size: 14, color: AppTheme.errorColor),
-                                                        ),
                                                       ),
                                                     ],
                                                   ),
@@ -658,14 +670,26 @@ class _CartScreenState extends State<CartScreen> {
                                                                   ),
                                                                 ),
                                                               ),
-                                                              InkWell(
-                                                                onTap: () {
-                                                                  cartProvider.updateAddOnQuantity(index, addOn.product.id, addOn.quantity + 1);
+                                                              Builder(
+                                                                builder: (context) {
+                                                                  final int addOnMaxStock = addOn.product.stock > 0 ? addOn.product.stock.toInt() : 999999;
+                                                                  final bool canIncrementAddon = addOn.product.stock > 0 ? (addOn.quantity < addOnMaxStock) : true;
+                                                                  return InkWell(
+                                                                    onTap: canIncrementAddon
+                                                                        ? () {
+                                                                            cartProvider.updateAddOnQuantity(index, addOn.product.id, addOn.quantity + 1);
+                                                                          }
+                                                                        : null,
+                                                                    child: Padding(
+                                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                      child: Icon(
+                                                                        Icons.add,
+                                                                        size: 14,
+                                                                        color: canIncrementAddon ? AppTheme.errorColor : Colors.grey.shade300,
+                                                                      ),
+                                                                    ),
+                                                                  );
                                                                 },
-                                                                child: const Padding(
-                                                                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                                  child: Icon(Icons.add, size: 14, color: AppTheme.errorColor),
-                                                                ),
                                                               ),
                                                             ],
                                                           ),
@@ -760,14 +784,20 @@ class _CartScreenState extends State<CartScreen> {
                     Builder(
                       builder: (context) {
                         double calcTotalDiscount = 0.0;
+                        double calcTotalMrp = 0.0;
                         for (var item in items) {
-                          final d = (item.product.mrp - item.product.salePrice).clamp(0.0, double.infinity);
+                          final double unitMrp = item.product.mrp > 0 ? item.product.mrp : item.product.salePrice;
+                          calcTotalMrp += unitMrp * item.quantity;
+                          final d = (unitMrp - item.product.salePrice).clamp(0.0, double.infinity);
                           calcTotalDiscount += d * item.quantity;
                           for (var addOn in item.addOns) {
-                            final ad = (addOn.product.mrp - addOn.product.salePrice).clamp(0.0, double.infinity);
+                            final double addOnMrp = addOn.product.mrp > 0 ? addOn.product.mrp : addOn.product.salePrice;
+                            calcTotalMrp += addOnMrp * addOn.quantity;
+                            final ad = (addOnMrp - addOn.product.salePrice).clamp(0.0, double.infinity);
                             calcTotalDiscount += ad * addOn.quantity;
                           }
                         }
+                        calcTotalMrp += cardPrice;
 
                         return Container(
                           color: Colors.white,
@@ -792,7 +822,7 @@ class _CartScreenState extends State<CartScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('Sub Total', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
-                                  Text('₹${(itemsSub + cardPrice).toStringAsFixed(0)}', style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 13)),
+                                  Text('₹${calcTotalMrp.toStringAsFixed(0)}', style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 13)),
                                 ],
                               ),
                               if (calcTotalDiscount > 0) ...[

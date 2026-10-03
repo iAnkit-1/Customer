@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/product.dart';
+import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
@@ -600,92 +602,86 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ],
                           ),
 
-                          // Quantity selector
-                          Container(
-                            height: 38,
-                            padding:
-                                const EdgeInsets
-                                    .symmetric(
-                              horizontal: 8,
-                            ),
-                            decoration:
-                                BoxDecoration(
-                              color: Colors.white,
-                              borderRadius:
-                                  BorderRadius
-                                      .circular(
-                                20,
-                              ),
-                              border: Border.all(
-                                color: AppTheme
-                                    .borderColor,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                GestureDetector(
-                                  onTap: () {
-                                    if (_quantity > 1) {
-                                      setState(() {
-                                        _quantity--;
-                                      });
-                                    }
-                                  },
-                                  child: const Padding(
-                                    padding:
-                                        EdgeInsets
-                                            .symmetric(
-                                      horizontal: 6,
-                                    ),
-                                    child: Icon(
-                                      Icons.remove,
-                                      size: 16,
-                                      color:
-                                          Colors.grey,
-                                    ),
-                                  ),
-                                ),
+                      // Quantity selector
+                          Consumer<CartProvider>(
+                            builder: (context, cartProvider, _) {
+                              final int inCart = cartProvider.getQuantityInCart(product.id);
+                              final int availableStock = product.stock > 0 ? (product.stock.toInt() - inCart).clamp(0, product.stock.toInt()) : 999999;
+                              final bool canIncrement = product.stock > 0 ? (_quantity < availableStock) : true;
+                              final bool canDecrement = _quantity > 1;
 
-                                Padding(
-                                  padding:
-                                      const EdgeInsets
-                                          .symmetric(
-                                    horizontal: 10,
+                              return Container(
+                                height: 38,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(
+                                    20,
                                   ),
-                                  child: Text(
-                                    '$_quantity',
-                                    style: GoogleFonts
-                                        .inter(
-                                      fontSize: 14,
-                                      fontWeight:
-                                          FontWeight
-                                              .bold,
-                                    ),
+                                  border: Border.all(
+                                    color: AppTheme.borderColor,
                                   ),
                                 ),
+                                child: Row(
+                                  children: [
+                                    GestureDetector(
+                                      onTap: canDecrement
+                                          ? () {
+                                              setState(() {
+                                                _quantity--;
+                                              });
+                                            }
+                                          : null,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                        ),
+                                        child: Icon(
+                                          Icons.remove,
+                                          size: 16,
+                                          color: canDecrement ? Colors.grey.shade700 : Colors.grey.shade300,
+                                        ),
+                                      ),
+                                    ),
 
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _quantity++;
-                                    });
-                                  },
-                                  child: const Padding(
-                                    padding:
-                                        EdgeInsets
-                                            .symmetric(
-                                      horizontal: 6,
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Text(
+                                        '$_quantity',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
-                                    child: Icon(
-                                      Icons.add,
-                                      size: 16,
-                                      color:
-                                          Colors.grey,
+
+                                    GestureDetector(
+                                      onTap: canIncrement
+                                          ? () {
+                                              setState(() {
+                                                _quantity++;
+                                              });
+                                            }
+                                          : null,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                        ),
+                                        child: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: canIncrement ? Colors.grey.shade700 : Colors.grey.shade300,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -693,7 +689,109 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+
+                // =================================================
+                // LOW STOCK URGENCY RIBBON (< 4 stocks)
+                // =================================================
+                if (product.stock > 0 && product.stock < 4) ...[
+                  Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFF3E0), Color(0xFFFFEBEE)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFFF9800).withValues(alpha: 0.6),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFF9800).withValues(alpha: 0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF5722),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.local_fire_department_rounded,
+                            color: Colors.white,
+                            size: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: 'Only ',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFFD84315),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '${product.stock.toInt()} left',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFBF360C),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: ' in stock! Hurry up',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFFD84315),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF5722).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'Fast Selling',
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFE64A19),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 // =================================================
                 // BULK OFFER

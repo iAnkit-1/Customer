@@ -331,18 +331,26 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                 Positioned(
                   bottom: 6,
                   right: 6,
-                  child: qty == 0
-                      ? GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedAddonQuantities[item.id] = 1;
-                              _selectedAddonProducts[item.id] = item;
-                            });
-                          },
+                  child: Builder(
+                    builder: (context) {
+                      final int maxStock = item.stock > 0 ? item.stock.toInt() : 999999;
+                      final bool canAdd = item.stock > 0 ? (qty < maxStock) : true;
+                      final bool isOutOfStock = item.stock <= 0;
+
+                      if (qty == 0) {
+                        return GestureDetector(
+                          onTap: isOutOfStock
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _selectedAddonQuantities[item.id] = 1;
+                                    _selectedAddonProducts[item.id] = item;
+                                  });
+                                },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor,
+                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
@@ -351,10 +359,10 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.add, color: Colors.white, size: 12),
+                                Icon(isOutOfStock ? Icons.block : Icons.add, color: Colors.white, size: 12),
                                 const SizedBox(width: 2),
                                 Text(
-                                  'ADD',
+                                  isOutOfStock ? 'OUT' : 'ADD',
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -364,57 +372,67 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                               ],
                             ),
                           ),
-                        )
-                      : Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: const [
-                              BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    if (qty <= 1) {
-                                      _selectedAddonQuantities.remove(item.id);
-                                      _selectedAddonProducts.remove(item.id);
-                                    } else {
-                                      _selectedAddonQuantities[item.id] = qty - 1;
-                                    }
-                                  });
-                                },
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
-                                  child: Icon(Icons.remove, color: Colors.white, size: 12),
-                                ),
-                              ),
-                              Text(
-                                '$qty',
-                                style: GoogleFonts.inter(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedAddonQuantities[item.id] = qty + 1;
-                                  });
-                                },
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
-                                  child: Icon(Icons.add, color: Colors.white, size: 12),
-                                ),
-                              ),
-                            ],
-                          ),
+                        );
+                      }
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                          ],
                         ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  if (qty <= 1) {
+                                    _selectedAddonQuantities.remove(item.id);
+                                    _selectedAddonProducts.remove(item.id);
+                                  } else {
+                                    _selectedAddonQuantities[item.id] = qty - 1;
+                                  }
+                                });
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.remove, color: Colors.white, size: 12),
+                              ),
+                            ),
+                            Text(
+                              '$qty',
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: canAdd
+                                  ? () {
+                                      setState(() {
+                                        _selectedAddonQuantities[item.id] = qty + 1;
+                                      });
+                                    }
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(
+                                  Icons.add,
+                                  color: canAdd ? Colors.white : Colors.white.withOpacity(0.35),
+                                  size: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),

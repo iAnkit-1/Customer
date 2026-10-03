@@ -146,16 +146,21 @@ class _ProductCardState extends State<ProductCard> {
                         orElse: () => CartItem(product: product, quantity: 0),
                       );
                       final int currentQty = itemInCart.quantity;
+                      final int maxStock = product.stock > 0 ? product.stock.toInt() : 999999;
+                      final bool canAdd = product.stock > 0 ? (currentQty < maxStock) : true;
+                      final bool isOutOfStock = product.stock <= 0;
 
                       if (currentQty == 0) {
                         return GestureDetector(
-                          onTap: () {
-                            cartProvider.addItem(product: product);
-                          },
+                          onTap: isOutOfStock
+                              ? null
+                              : () {
+                                  cartProvider.addItem(product: product);
+                                },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor,
+                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
@@ -164,10 +169,10 @@ class _ProductCardState extends State<ProductCard> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.add, color: Colors.white, size: 12),
+                                Icon(isOutOfStock ? Icons.block : Icons.add, color: Colors.white, size: 12),
                                 const SizedBox(width: 2),
                                 Text(
-                                  'ADD',
+                                  isOutOfStock ? 'OUT' : 'ADD',
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -214,12 +219,18 @@ class _ProductCardState extends State<ProductCard> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () {
-                                cartProvider.addItem(product: product);
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4),
-                                child: Icon(Icons.add, color: Colors.white, size: 12),
+                              onTap: canAdd
+                                  ? () {
+                                      cartProvider.addItem(product: product);
+                                    }
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(
+                                  Icons.add,
+                                  color: canAdd ? Colors.white : Colors.white.withValues(alpha: 0.35),
+                                  size: 12,
+                                ),
                               ),
                             ),
                           ],

@@ -839,9 +839,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
               Text('$totalItemsCount', style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 13)),
             ],
           ),
+
           const SizedBox(height: 10),
 
-          // Sub Total
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
