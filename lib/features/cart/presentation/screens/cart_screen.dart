@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/checkout_details_screen.dart';
@@ -16,66 +17,46 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  String _selectedCategory = 'General Gifting';
   final Map<int, TextEditingController> _cakeMessageControllers = {};
+  bool _isLoadingCards = true;
 
-  final List<String> _categories = [
-    'General Gifting',
-    'Father\'s Day',
-    'Birthday',
-    'Anniversary',
-  ];
+  List<Map<String, dynamic>> _allGreetingCards = [];
 
-  final List<Map<String, dynamic>> _allGreetingCards = [
-    {
-      'name': 'Message Card',
-      'price': 0.0,
-      'image': 'message_card',
-      'category': 'General Gifting',
-    },
-    {
-      'name': 'Thankyou Premium Greeting Card',
-      'price': 95.0,
-      'image': 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=200&q=80',
-      'category': 'General Gifting',
-    },
-    {
-      'name': 'You Mean the World to me Card',
-      'price': 95.0,
-      'image': 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=200&q=80',
-      'category': 'General Gifting',
-    },
-    {
-      'name': 'Best Wishes Card',
-      'price': 75.0,
-      'image': 'https://images.unsplash.com/photo-1607344645866-009c320b63e0?w=200&q=80',
-      'category': 'General Gifting',
-    },
-    {
-      'name': 'Warm Birthday Wishes Card',
-      'price': 85.0,
-      'image': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=200&q=80',
-      'category': 'Birthday',
-    },
-    {
-      'name': 'Happy Father\'s Day Classic Card',
-      'price': 99.0,
-      'image': 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=200&q=80',
-      'category': 'Father\'s Day',
-    },
-    {
-      'name': 'Best Dad Ever Card',
-      'price': 95.0,
-      'image': 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=200&q=80',
-      'category': 'Father\'s Day',
-    },
-    {
-      'name': 'Anniversary Love Card',
-      'price': 95.0,
-      'image': 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&q=80',
-      'category': 'Anniversary',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadGreetingCards();
+  }
+
+  Future<void> _loadGreetingCards() async {
+    try {
+      final cards = await ApiService.fetchGreetingCards();
+      if (!mounted) return;
+
+      final List<Map<String, dynamic>> fetched = [];
+
+      for (final card in cards) {
+        fetched.add({
+          'id': card.id,
+          'name': card.title,
+          'price': card.salePrice,
+          'image': card.imageUrl,
+          'product': card,
+        });
+      }
+
+      setState(() {
+        _allGreetingCards = fetched;
+        _isLoadingCards = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingCards = false;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -205,7 +186,6 @@ class _CartScreenState extends State<CartScreen> {
         return _GreetingCardModal(
           initialCard: initialCard,
           allCards: _allGreetingCards,
-          categories: _categories,
           onSave: (name, price, imageUrl, message, anonymous, blank) {
             final cartProvider = Provider.of<CartProvider>(context, listen: false);
             cartProvider.selectGreetingCard(
@@ -732,6 +712,9 @@ class _CartScreenState extends State<CartScreen> {
                                                     controller: controller,
                                                     maxLength: 25,
                                                     style: GoogleFonts.inter(fontSize: 13),
+                                                    onChanged: (_) {
+                                                      setState(() {});
+                                                    },
                                                     decoration: const InputDecoration(
                                                       hintText: 'Enter message here...',
                                                       border: InputBorder.none,
@@ -741,28 +724,50 @@ class _CartScreenState extends State<CartScreen> {
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
-                                              SizedBox(
-                                                height: 38,
-                                                child: ElevatedButton(
-                                                  onPressed: () {
-                                                    cartProvider.updateCakeMessage(index, controller.text);
-                                                    ScaffoldMessenger.of(context).showSnackBar(
-                                                      const SnackBar(
-                                                        content: Text('Message saved to cake!'),
-                                                        duration: Duration(seconds: 1),
+                                              Builder(
+                                                builder: (context) {
+                                                  final bool isSaved = item.cakeMessage != null &&
+                                                      item.cakeMessage!.trim().isNotEmpty &&
+                                                      controller.text.trim() == item.cakeMessage!.trim();
+                                                  final String btnText = isSaved
+                                                      ? 'ADDED'
+                                                      : (item.cakeMessage != null && item.cakeMessage!.trim().isNotEmpty ? 'UPDATE' : 'ADD');
+
+                                                  return SizedBox(
+                                                    height: 38,
+                                                    child: ElevatedButton.icon(
+                                                      onPressed: () {
+                                                        if (controller.text.trim().isEmpty) {
+                                                          cartProvider.updateCakeMessage(index, '');
+                                                        } else {
+                                                          cartProvider.updateCakeMessage(index, controller.text.trim());
+                                                        }
+                                                        setState(() {});
+                                                        ScaffoldMessenger.of(context).showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(controller.text.trim().isEmpty
+                                                                ? 'Message cleared from cake.'
+                                                                : 'Message saved to cake!'),
+                                                            duration: const Duration(seconds: 1),
+                                                          ),
+                                                        );
+                                                      },
+                                                      icon: isSaved
+                                                          ? const Icon(Icons.check_circle, size: 14, color: Colors.white)
+                                                          : const SizedBox.shrink(),
+                                                      style: ElevatedButton.styleFrom(
+                                                        backgroundColor: isSaved ? const Color(0xFF2E7D32) : AppTheme.errorColor,
+                                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                                                        elevation: 0,
                                                       ),
-                                                    );
-                                                  },
-                                                  style: ElevatedButton.styleFrom(
-                                                    backgroundColor: AppTheme.errorColor,
-                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                                                  ),
-                                                  child: Text(
-                                                    'ADD',
-                                                    style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                                                  ),
-                                                ),
+                                                      label: Text(
+                                                        btnText,
+                                                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ],
                                           ),
@@ -774,6 +779,134 @@ class _CartScreenState extends State<CartScreen> {
                               );
                             },
                           ),
+
+                          // If Greeting Card Added, show inside Order Total section
+                          if (cartProvider.selectedCardName != null) ...[
+                            const Divider(height: 24, color: Color(0xFFEEEEEE)),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFAF5FF),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: const Color(0xFFE9D8FD)),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF7B52AB).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: (cartProvider.selectedCardImage != null &&
+                                            cartProvider.selectedCardImage != 'message_card' &&
+                                            cartProvider.selectedCardImage!.startsWith('http'))
+                                        ? ClipRRect(
+                                            borderRadius: BorderRadius.circular(8),
+                                            child: AppCachedImage(
+                                              imageUrl: cartProvider.selectedCardImage!,
+                                              width: 44,
+                                              height: 44,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          )
+                                        : const Icon(Icons.card_giftcard, color: Color(0xFF7B52AB), size: 24),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                'Greeting Card: ${cartProvider.selectedCardName}',
+                                                style: GoogleFonts.inter(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  color: Colors.black87,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Text(
+                                              cartProvider.selectedCardPrice > 0
+                                                  ? '₹${cartProvider.selectedCardPrice.toStringAsFixed(0)}'
+                                                  : 'FREE',
+                                              style: GoogleFonts.inter(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                                color: cartProvider.selectedCardPrice > 0
+                                                    ? Colors.black87
+                                                    : const Color(0xFF2E7D32),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (cartProvider.selectedCardMessage.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '"${cartProvider.selectedCardMessage}"',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 11.5,
+                                              fontStyle: FontStyle.italic,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          children: [
+                                            GestureDetector(
+                                              onTap: () {
+                                                final selectedCard = _allGreetingCards.firstWhere(
+                                                  (c) => c['name'] == cartProvider.selectedCardName,
+                                                  orElse: () => _allGreetingCards.isNotEmpty
+                                                      ? _allGreetingCards[0]
+                                                      : {
+                                                          'name': cartProvider.selectedCardName,
+                                                          'price': cartProvider.selectedCardPrice,
+                                                        },
+                                                );
+                                                _showGreetingCardBottomSheet(context, selectedCard);
+                                              },
+                                              child: Text(
+                                                'Edit Message',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: const Color(0xFF7B52AB),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 16),
+                                            GestureDetector(
+                                              onTap: () => cartProvider.removeGreetingCard(),
+                                              child: Text(
+                                                'Remove',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.redAccent,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -980,7 +1113,13 @@ class _CartScreenState extends State<CartScreen> {
                   onTap: () {
                     final selectedCard = _allGreetingCards.firstWhere(
                       (c) => c['name'] == cart.selectedCardName,
-                      orElse: () => _allGreetingCards[0],
+                      orElse: () => _allGreetingCards.isNotEmpty
+                          ? _allGreetingCards[0]
+                          : {
+                              'name': cart.selectedCardName,
+                              'price': cart.selectedCardPrice,
+                              'image': cart.selectedCardImage ?? '',
+                            },
                     );
                     _showGreetingCardBottomSheet(context, selectedCard);
                   },
@@ -1014,9 +1153,6 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildGreetingCardSelection(BuildContext context) {
-    // Filter cards by category
-    final filteredCards = _allGreetingCards.where((c) => c['category'] == _selectedCategory).toList();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1037,149 +1173,146 @@ class _CartScreenState extends State<CartScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Categories List (Horizontal Tabs)
-        SizedBox(
-          height: 38,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _categories.length,
-            itemBuilder: (context, idx) {
-              final cat = _categories[idx];
-              final isSelected = cat == _selectedCategory;
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedCategory = cat;
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFFF7F2FA) : Colors.white,
-                      border: Border.all(
-                        color: isSelected ? const Color(0xFF7B52AB) : Colors.grey.shade300,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      cat,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: isSelected ? const Color(0xFF7B52AB) : Colors.black87,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 14),
-
         // Cards Row
         SizedBox(
-          height: 160,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: filteredCards.length,
-            itemBuilder: (context, idx) {
-              final card = filteredCards[idx];
-              final isFree = card['price'] == 0.0;
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 12.0),
-                child: GestureDetector(
-                  onTap: () => _showGreetingCardBottomSheet(context, card),
+          height: 195,
+          child: _isLoadingCards
+              ? const Center(
                   child: SizedBox(
-                    width: 110,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Card visual mockup
-                        Expanded(
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: isFree ? const Color(0xFFF0EAF8) : Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.grey.shade200),
-                                ),
-                                alignment: Alignment.center,
-                                child: isFree
-                                    ? Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(Icons.article_outlined, color: Color(0xFF7B52AB), size: 26),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            'Message\nCard',
-                                            textAlign: TextAlign.center,
-                                            style: GoogleFonts.inter(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                              color: const Color(0xFF7B52AB),
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7B52AB)),
+                  ),
+                )
+              : _allGreetingCards.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No greeting cards available',
+                        style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade500),
+                      ),
+                    )
+                  : ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: _allGreetingCards.length,
+                      itemBuilder: (context, idx) {
+                        final card = _allGreetingCards[idx];
+                        final cardImage = (card['image'] as String?) ?? '';
+                        final hasImage = cardImage.isNotEmpty && cardImage != 'message_card';
+                        final isFree = (card['price'] as double? ?? 0.0) == 0.0;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 12.0),
+                          child: GestureDetector(
+                            onTap: () => _showGreetingCardBottomSheet(context, card),
+                            child: SizedBox(
+                              width: 116,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Card visual mockup
+                                  Expanded(
+                                    child: Stack(
+                                      children: [
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.shade100,
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: Colors.grey.shade200),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: hasImage
+                                              ? ClipRRect(
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  child: AppCachedImage(
+                                                    imageUrl: cardImage,
+                                                    fit: BoxFit.cover,
+                                                    width: double.infinity,
+                                                    height: double.infinity,
+                                                  ),
+                                                )
+                                              : Column(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  children: [
+                                                    const Icon(Icons.article_outlined, color: Color(0xFF7B52AB), size: 26),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      'Greeting\nCard',
+                                                      textAlign: TextAlign.center,
+                                                      style: GoogleFonts.inter(
+                                                        fontWeight: FontWeight.bold,
+                                                        fontSize: 11,
+                                                        color: const Color(0xFF7B52AB),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                        if (hasImage)
+                                          Positioned(
+                                            top: 6,
+                                            right: 6,
+                                            child: Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: const BoxDecoration(
+                                                color: Colors.black54,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(Icons.fullscreen, color: Colors.white, size: 14),
                                             ),
                                           ),
-                                        ],
-                                      )
-                                    : ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: AppCachedImage(
-                                          imageUrl: card['image'] as String,
-                                          fit: BoxFit.cover,
-                                          width: double.infinity,
-                                          height: double.infinity,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  // Label
+                                  Text(
+                                    card['name'] ?? '',
+                                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black87),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        isFree ? 'FREE' : '₹${(card['price'] as double? ?? 0.0).toStringAsFixed(0)}',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: isFree ? Colors.green.shade600 : AppTheme.errorColor,
                                         ),
                                       ),
-                              ),
-                              if (!isFree)
-                                Positioned(
-                                  top: 6,
-                                  right: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.black54,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.fullscreen, color: Colors.white, size: 14),
+                                      SizedBox(
+                                        height: 24,
+                                        child: ElevatedButton(
+                                          onPressed: () => _showGreetingCardBottomSheet(context, card),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: isFree ? const Color(0xFF7B52AB) : AppTheme.errorColor,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                            elevation: 0,
+                                          ),
+                                          child: Text(
+                                            '+ ADD',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                            ],
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        // Label
-                        Text(
-                          isFree ? 'Message Card' : card['name'],
-                          style: GoogleFonts.inter(fontSize: 10, color: Colors.black87),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isFree ? '(FREE)' : '₹${card['price'].toStringAsFixed(0)}',
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: isFree ? Colors.green.shade600 : AppTheme.errorColor,
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
         ),
       ],
     );
@@ -1190,13 +1323,11 @@ class _CartScreenState extends State<CartScreen> {
 class _GreetingCardModal extends StatefulWidget {
   final Map<String, dynamic> initialCard;
   final List<Map<String, dynamic>> allCards;
-  final List<String> categories;
   final Function(String name, double price, String? imageUrl, String message, bool anonymous, bool blank) onSave;
 
   const _GreetingCardModal({
     required this.initialCard,
     required this.allCards,
-    required this.categories,
     required this.onSave,
   });
 
@@ -1206,7 +1337,6 @@ class _GreetingCardModal extends StatefulWidget {
 
 class _GreetingCardModalState extends State<_GreetingCardModal> {
   late Map<String, dynamic> _selectedCard;
-  late String _selectedCategory;
   final TextEditingController _msgController = TextEditingController();
   bool _sendBlank = false;
   bool _sendAnonymous = false;
@@ -1215,7 +1345,6 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
   void initState() {
     super.initState();
     _selectedCard = widget.initialCard;
-    _selectedCategory = widget.initialCard['category'];
 
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     if (cartProvider.selectedCardName == _selectedCard['name']) {
@@ -1232,39 +1361,19 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
   }
 
   void _generateGenieMessage() {
-    // Generate AI response based on card / category name
-    final List<String> generalMsgs = [
+    // Generate AI response messages pool
+    final List<String> msgs = [
       "A little card to say a big Thank You! Hope you love this surprise.",
       "You are appreciated more than you know. Thanks for everything!",
       "Sending you happy thoughts and warm wishes today!",
-    ];
-    final List<String> dadsMsgs = [
-      "Happy Father's Day! Thanks for always being my hero and guiding light.",
-      "To the best dad in the world: hope your day is as amazing as you are!",
-      "Dad, you're the absolute best! Wishing you a wonderful Father's Day.",
-    ];
-    final List<String> bdayMsgs = [
       "Happy Birthday! Wishing you a year ahead filled with happiness and success.",
       "May your special day bring you all the joy and smiles you deserve!",
-      "Happy Birthday! Hope your day is as bright and beautiful as you are.",
-    ];
-    final List<String> annivMsgs = [
       "Happy Anniversary! Wishing you many more years of love, laughter, and joy together.",
-      "Cheers to another year of love! Hope your anniversary is absolutely wonderful.",
-      "Happy Anniversary to an amazing couple! Sending you lots of love.",
+      "Cheers to another year of love! Hope your day is absolutely wonderful.",
+      "Wishing you tons of happiness and joy today and always!",
     ];
 
-    List<String> pool = generalMsgs;
-    if (_selectedCategory.contains('Father')) {
-      pool = dadsMsgs;
-    } else if (_selectedCategory.contains('Birth')) {
-      pool = bdayMsgs;
-    } else if (_selectedCategory.contains('Anniv')) {
-      pool = annivMsgs;
-    }
-
-    // Pick one
-    final randomMsg = (pool..shuffle()).first;
+    final randomMsg = (msgs..shuffle()).first;
     setState(() {
       _msgController.text = randomMsg;
       _sendBlank = false;
@@ -1273,8 +1382,6 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = widget.allCards.where((c) => c['category'] == _selectedCategory).toList();
-
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -1303,51 +1410,6 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
             ),
             const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
-            // Tabs Row
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 38,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: widget.categories.length,
-                itemBuilder: (context, idx) {
-                  final cat = widget.categories[idx];
-                  final isSelected = cat == _selectedCategory;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedCategory = cat;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFF7F2FA) : Colors.white,
-                          border: Border.all(
-                            color: isSelected ? const Color(0xFF7B52AB) : Colors.grey.shade300,
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          cat,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            color: isSelected ? const Color(0xFF7B52AB) : Colors.black87,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
             // Horizontal cards list row (inside the sheet)
             const SizedBox(height: 16),
             SizedBox(
@@ -1355,11 +1417,12 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: filtered.length,
+                itemCount: widget.allCards.length,
                 itemBuilder: (context, idx) {
-                  final card = filtered[idx];
+                  final card = widget.allCards[idx];
                   final isSelected = card['name'] == _selectedCard['name'];
-                  final isFree = card['price'] == 0.0;
+                  final cardImage = (card['image'] as String?) ?? '';
+                  final hasImage = cardImage.isNotEmpty && cardImage != 'message_card';
 
                   return Padding(
                     padding: const EdgeInsets.only(right: 12.0),
@@ -1379,8 +1442,15 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: isFree
-                            ? Container(
+                        child: hasImage
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: AppCachedImage(
+                                  imageUrl: cardImage,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Container(
                                 color: const Color(0xFFF0EAF8),
                                 alignment: Alignment.center,
                                 child: Column(
@@ -1389,7 +1459,7 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
                                     const Icon(Icons.article_outlined, color: Color(0xFF7B52AB), size: 18),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Message\nCard',
+                                      'Greeting\nCard',
                                       textAlign: TextAlign.center,
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.bold,
@@ -1398,13 +1468,6 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
                                       ),
                                     ),
                                   ],
-                                ),
-                              )
-                            : ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: AppCachedImage(
-                                  imageUrl: card['image'] as String,
-                                  fit: BoxFit.cover,
                                 ),
                               ),
                       ),

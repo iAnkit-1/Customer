@@ -565,6 +565,42 @@ class ApiService {
     }
   }
 
+  /// Fetches greeting card items from the dedicated backend API endpoint.
+  static Future<List<Product>> fetchGreetingCards() async {
+    final url = Uri.parse('$baseUrl/products/greeting-cards');
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final list = data['products'] as List<dynamic>? ?? [];
+        final parsed = list
+            .map((item) => Product.fromMap(item as Map<String, dynamic>))
+            .toList();
+        if (parsed.isNotEmpty) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchGreetingCards notice: $e');
+    }
+
+    // Fallback: Filter from all products
+    final all = await fetchProductsFromDb();
+    return all.where((p) {
+      final cat = p.category.toLowerCase().trim();
+      final subCat = p.subCategory.toLowerCase().trim();
+      final title = p.title.toLowerCase().trim();
+      final tags = p.tags.map((t) => t.toLowerCase()).toList();
+      return cat.contains('greeting') ||
+          cat.contains('card') ||
+          subCat.contains('greeting') ||
+          subCat.contains('card') ||
+          tags.contains('greeting card') ||
+          tags.contains('card') ||
+          title.contains('card');
+    }).toList();
+  }
+
   // ─── Delivery Charges ───────────────────────────────────────────────────────
 
   /// Fetches delivery charge options from the backend API.

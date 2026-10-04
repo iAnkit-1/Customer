@@ -10,6 +10,7 @@ import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/services/location_service.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/payment_screen.dart';
 
 class SavedAddress {
@@ -141,9 +142,22 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   bool _isAddressPincodeValid = false;
   String? _addressPincodeStatusMsg;
 
+  bool get _isAfter8PmIst {
+    final nowUtc = DateTime.now().toUtc();
+    final nowIst = nowUtc.add(const Duration(hours: 5, minutes: 30));
+    return nowIst.hour >= 20;
+  }
+
   @override
   void initState() {
     super.initState();
+    final nowUtc = DateTime.now().toUtc();
+    final nowIst = nowUtc.add(const Duration(hours: 5, minutes: 30));
+    if (nowIst.hour >= 20) {
+      _checkoutDeliveryDate = DateTime.now().add(const Duration(days: 1));
+    } else {
+      _checkoutDeliveryDate = DateTime.now();
+    }
     PincodeService.initialize();
     _pincodeCtrl.addListener(_onPincodeChanged);
     _loadSavedAddresses();
@@ -215,7 +229,6 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
       }
 
       // 2. Load User Addresses via Backend API
-      final user = FirebaseAuth.instance.currentUser;
       if (phone.isNotEmpty) {
         try {
           final profile = await ApiService.getUserProfile(phone);
@@ -1037,6 +1050,10 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                                 ),
                               ),
                             ],
+
+                            // Order Details & Greeting Card Review Card
+                            _buildOrderDetailsSummaryCard(cart),
+                            const SizedBox(height: 16),
                           ],
                         ),
                       ),
@@ -1142,6 +1159,182 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   List<DeliveryCharge> _deliveryCharges = DeliveryCharge.defaults;
   bool _isLoadingCharges = true;
 
+  Widget _buildOrderDetailsSummaryCard(CartProvider cart) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _softBorderColor, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'ORDER DETAILS',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Text(
+                '${cart.itemCount} ${cart.itemCount == 1 ? "item" : "items"}',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Cart Items List
+          ...cart.items.map((item) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: AppCachedImage(
+                      imageUrl: item.product.imageUrl,
+                      width: 42,
+                      height: 42,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.product.title,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          'Qty: ${item.quantity}  •  ₹${item.product.salePrice.toStringAsFixed(0)}',
+                          style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '₹${(item.product.salePrice * item.quantity).toStringAsFixed(0)}',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          // If Greeting Card Added, show inside Order Details
+          if (cart.selectedCardName != null) ...[
+            const Divider(height: 16, color: Color(0xFFEEEEEE)),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF5FF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE9D8FD)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7B52AB).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: (cart.selectedCardImage != null &&
+                            cart.selectedCardImage != 'message_card' &&
+                            cart.selectedCardImage!.startsWith('http'))
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: AppCachedImage(
+                              imageUrl: cart.selectedCardImage!,
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : const Icon(Icons.card_giftcard, color: Color(0xFF7B52AB), size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Greeting Card: ${cart.selectedCardName}',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (cart.selectedCardMessage.isNotEmpty)
+                          Text(
+                            '"${cart.selectedCardMessage}"',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontStyle: FontStyle.italic,
+                              color: Colors.grey.shade700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    cart.selectedCardPrice > 0
+                        ? '₹${cart.selectedCardPrice.toStringAsFixed(0)}'
+                        : 'FREE',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: cart.selectedCardPrice > 0
+                          ? Colors.black87
+                          : const Color(0xFF2E7D32),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildDeliverySpeedAndTimeSlotCard(CartProvider cartProvider) {
     return Container(
       width: double.infinity,
@@ -1179,14 +1372,24 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               Expanded(
                 child: _buildCheckoutDateButton(
                   label: 'Today',
-                  subLabel: _formatShortDate(DateTime.now()),
-                  isSelected: _isSameDay(_checkoutDeliveryDate, DateTime.now()),
-                  onTap: () {
-                    setState(() {
-                      _checkoutDeliveryDate = DateTime.now();
-                      _applyDeliverySlotToCart(cartProvider);
-                    });
-                  },
+                  subLabel: _isAfter8PmIst ? 'Closed (8 PM)' : _formatShortDate(DateTime.now()),
+                  isSelected: !_isAfter8PmIst && _isSameDay(_checkoutDeliveryDate, DateTime.now()),
+                  isDisabled: _isAfter8PmIst,
+                  onTap: _isAfter8PmIst
+                      ? () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Same-day orders are closed after 8:00 PM IST. Earliest delivery is tomorrow.'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      : () {
+                          setState(() {
+                            _checkoutDeliveryDate = DateTime.now();
+                            _applyDeliverySlotToCart(cartProvider);
+                          });
+                        },
                 ),
               ),
               const SizedBox(width: 8),
@@ -1215,7 +1418,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                     final picked = await showDatePicker(
                       context: context,
                       initialDate: _checkoutDeliveryDate,
-                      firstDate: DateTime.now(),
+                      firstDate: _isAfter8PmIst ? DateTime.now().add(const Duration(days: 1)) : DateTime.now(),
                       lastDate: DateTime.now().add(const Duration(days: 30)),
                     );
                     if (picked != null) {
@@ -1313,6 +1516,70 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               },
             ),
           ],
+
+          // Beautiful Green Ribbon Message for Earliest Delivery
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFA5D6A7), width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2E7D32),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 14),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Earliest delivery tomorrow by 10 AM',
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF1B5E20),
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'Handcrafted fresh & delivered on-time across Tricity',
+                        style: GoogleFonts.inter(
+                          fontSize: 10.5,
+                          color: const Color(0xFF2E7D32),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC8E6C9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'FASTEST',
+                    style: GoogleFonts.inter(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF1B5E20),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1366,6 +1633,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
     required String label,
     required String subLabel,
     required bool isSelected,
+    bool isDisabled = false,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -1374,11 +1642,15 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFF0F2) : Colors.white,
+          color: isDisabled
+              ? Colors.grey.shade100
+              : (isSelected ? const Color(0xFFFFF0F2) : Colors.white),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? _primaryPink : Colors.grey.shade300,
-            width: isSelected ? 1.5 : 1.0,
+            color: isDisabled
+                ? Colors.grey.shade300
+                : (isSelected ? _primaryPink : Colors.grey.shade300),
+            width: isSelected && !isDisabled ? 1.5 : 1.0,
           ),
         ),
         child: Column(
@@ -1388,7 +1660,9 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               style: GoogleFonts.inter(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? _primaryPink : Colors.black87,
+                color: isDisabled
+                    ? Colors.grey.shade400
+                    : (isSelected ? _primaryPink : Colors.black87),
               ),
             ),
             const SizedBox(height: 2),
@@ -1396,7 +1670,9 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               subLabel,
               style: GoogleFonts.inter(
                 fontSize: 10,
-                color: isSelected ? _primaryPink : Colors.grey.shade600,
+                color: isDisabled
+                    ? Colors.grey.shade400
+                    : (isSelected ? _primaryPink : Colors.grey.shade600),
               ),
             ),
           ],
