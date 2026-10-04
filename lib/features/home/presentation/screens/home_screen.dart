@@ -15,6 +15,7 @@ import 'package:flower_studio/features/home/presentation/widgets/daily_subscript
 import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
 import 'package:flower_studio/features/home/presentation/widgets/interactive_promo_sections.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
+import 'package:flower_studio/core/services/location_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -110,11 +111,28 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Product>? _realDbProducts;
   bool _isLoadingProducts = true;
 
+  bool _hasPromptedLocation = false;
+
   @override
   void initState() {
     super.initState();
-    PincodeService.initialize();
+    _initLocationAndPincode();
     _initProducts();
+  }
+
+  Future<void> _initLocationAndPincode() async {
+    await PincodeService.initialize();
+    if (mounted && !_hasPromptedLocation) {
+      final pin = PincodeService.savedPincode;
+      if (pin == null || pin.trim().isEmpty) {
+        _hasPromptedLocation = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && (PincodeService.savedPincode == null || PincodeService.savedPincode!.trim().isEmpty)) {
+            _showPincodeBottomSheet(context);
+          }
+        });
+      }
+    }
   }
 
   void _showPincodeBottomSheet(BuildContext context) {
@@ -122,6 +140,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final controller = TextEditingController(text: currentPin);
     String? statusMessage;
     bool? isAvailable;
+    bool isGpsLoading = false;
+    bool showManualInput = currentPin.isNotEmpty;
+    bool isLocationDisabled = false;
+
     if (currentPin.length == 6) {
       isAvailable = PincodeService.isDeliveryAvailableSync(currentPin);
       final loc = PincodeService.getPincodeLocationInfoSync(currentPin);
@@ -156,212 +178,531 @@ class _HomeScreenState extends State<HomeScreen> {
               }
             }
 
+            Future<void> onUseCurrentLocation() async {
+              setModalState(() {
+                isGpsLoading = true;
+              });
+
+              try {
+                final locationData = await LocationService.fetchCurrentLocationAndAddress();
+                final pin = locationData.pincode.trim().replaceAll(RegExp(r'\D'), '');
+
+                if (pin.length == 6) {
+                  final available = PincodeService.isDeliveryAvailableSync(pin);
+                  final loc = locationData.city.isNotEmpty
+                      ? '${locationData.roadName.isNotEmpty ? "${locationData.roadName}, " : ""}${locationData.city}'
+                      : (PincodeService.getPincodeLocationInfoSync(pin) ?? pin);
+
+                  setModalState(() {
+                    isGpsLoading = false;
+                    showManualInput = true;
+                    controller.text = pin;
+                    isAvailable = available;
+                    statusMessage = available
+                        ? (loc.isNotEmpty ? '✓ Deliverable to $loc' : '✓ Delivery available in Tricity region')
+                        : 'Sorry, delivery is currently not available to $pin ($loc).';
+                  });
+
+                  if (available) {
+                    await PincodeService.saveUserPincode(pin);
+                    if (context.mounted) {
+                      Navigator.pop(sheetContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('📍 Delivery location set to $pin ($loc)'),
+                          backgroundColor: const Color(0xFF2E7D32),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  }
+                } else {
+                  setModalState(() {
+                    isGpsLoading = false;
+                    showManualInput = true;
+                    if (locationData.pincode.isNotEmpty) {
+                      controller.text = locationData.pincode;
+                    }
+                    statusMessage = 'GPS detected (${locationData.city}), but 6-digit pincode is required. Please enter manually.';
+                    isAvailable = false;
+                  });
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  setModalState(() {
+                    isGpsLoading = false;
+                    isLocationDisabled = true;
+                  });
+                  final errorMsg = e.toString().replaceAll('Exception: ', '');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(errorMsg),
+                      backgroundColor: Colors.red.shade700,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              }
+            }
+
             return Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
               ),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Floating Close Button
+                  Align(
+                    alignment: Alignment.center,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(sheetContext),
+                        child: Container(
+                          width: 36,
+                          height: 36,
                           decoration: BoxDecoration(
-                            color: AppTheme.lightPinkBackground,
-                            borderRadius: BorderRadius.circular(10),
+                            color: Colors.black.withValues(alpha: 0.75),
+                            shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.location_on_rounded,
-                            color: AppTheme.primaryColor,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Select Delivery Location',
-                                style: GoogleFonts.playfairDisplay(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                'Chandigarh, Mohali & Panchkula (Tricity)',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.grey),
-                          onPressed: () => Navigator.pop(sheetContext),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isAvailable == true
-                              ? const Color(0xFF2E7D32)
-                              : (isAvailable == false
-                                  ? Colors.red.shade400
-                                  : Colors.grey.shade300),
-                          width: 1.5,
+                          child: const Icon(Icons.close, color: Colors.white, size: 20),
                         ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      child: Row(
+                    ),
+                  ),
+
+                  // Bottom Sheet Card
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: TextField(
-                              controller: controller,
-                              autofocus: true,
-                              keyboardType: TextInputType.number,
-                              maxLength: 6,
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 2.0,
-                              ),
-                              onChanged: checkPin,
-                              decoration: InputDecoration(
-                                hintText: 'Enter 6-Digit Delivery Location Pincode',
-                                hintStyle: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  letterSpacing: 0,
-                                  color: Colors.grey.shade400,
-                                  fontWeight: FontWeight.normal,
-                                ),
-                                counterText: '',
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                              ),
-                            ),
-                          ),
-                          if (controller.text.isNotEmpty)
-                            IconButton(
-                              icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
-                              onPressed: () {
-                                controller.clear();
-                                checkPin('');
+                          // Header GIF
+                          Container(
+                            width: double.infinity,
+                            color: const Color(0xFFF9F9FB),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            alignment: Alignment.center,
+                            child: Image.asset(
+                              'assets/images/delivery_gif.gif',
+                              height: 150,
+                              fit: BoxFit.contain,
+                              gaplessPlayback: true,
+                              errorBuilder: (context, error, stackTrace) {
+                                debugPrint('[HomeScreen] delivery_gif.gif error: $error');
+                                return Container(
+                                  height: 150,
+                                  alignment: Alignment.center,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.local_shipping_outlined,
+                                        size: 56,
+                                        color: Color(0xFF2E7D32),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Express Delivery Across Tricity 🌸',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF2E7D32),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
                               },
                             ),
+                          ),
+
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Gift Receiver's Location card
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: Colors.grey.shade200),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 2),
+                                        child: Icon(
+                                          Icons.location_on_outlined,
+                                          color: Colors.black87,
+                                          size: 22,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Gift Receiver’s Location',
+                                              style: GoogleFonts.inter(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              'Check availability of gifts by sharing receiver location',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                color: Colors.grey.shade600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                // Device location not enabled Banner (if permission denied / disabled)
+                                if (isLocationDisabled) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFEBEE),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: const Color(0xFFFFCDD2)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.location_off_outlined,
+                                          color: Color(0xFFD32F2F),
+                                          size: 22,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Device location not enabled',
+                                                style: GoogleFonts.inter(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  color: Colors.black87,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Enable for a better delivery experience',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 11,
+                                                  color: Colors.grey.shade600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        ElevatedButton(
+                                          onPressed: onUseCurrentLocation,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF2E7D32),
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(18),
+                                            ),
+                                            elevation: 0,
+                                          ),
+                                          child: Text(
+                                            'Enable',
+                                            style: GoogleFonts.inter(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
+                                const SizedBox(height: 18),
+                                Text(
+                                  'Select delivery location',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Use Current Location Button
+                                InkWell(
+                                  onTap: isGpsLoading ? null : onUseCurrentLocation,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: Colors.grey.shade200),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.my_location,
+                                          color: Color(0xFF2E7D32),
+                                          size: 22,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            'Use current location',
+                                            style: GoogleFonts.inter(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              color: const Color(0xFF2E7D32),
+                                            ),
+                                          ),
+                                        ),
+                                        if (isGpsLoading)
+                                          const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Color(0xFF2E7D32),
+                                            ),
+                                          )
+                                        else
+                                          Icon(
+                                            Icons.chevron_right,
+                                            color: Colors.grey.shade500,
+                                            size: 20,
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 10),
+
+                                // Enter Manually Box (Transforms directly into input box when activated or when GPS fills)
+                                if (!showManualInput)
+                                  InkWell(
+                                    onTap: () {
+                                      setModalState(() {
+                                        showManualInput = true;
+                                      });
+                                    },
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: Colors.grey.shade200),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.add,
+                                            color: Color(0xFF2E7D32),
+                                            size: 22,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              'Enter manually',
+                                              style: GoogleFonts.inter(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14,
+                                                color: const Color(0xFF2E7D32),
+                                              ),
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.chevron_right,
+                                            color: Colors.grey.shade500,
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                else ...[
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade50,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isAvailable == true
+                                            ? const Color(0xFF2E7D32)
+                                            : (isAvailable == false
+                                                ? Colors.red.shade400
+                                                : const Color(0xFF2E7D32)),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.pin_drop_outlined,
+                                          color: isAvailable == true
+                                              ? const Color(0xFF2E7D32)
+                                              : Colors.grey.shade600,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: TextField(
+                                            controller: controller,
+                                            autofocus: true,
+                                            keyboardType: TextInputType.number,
+                                            maxLength: 6,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                              letterSpacing: 1.5,
+                                            ),
+                                            onChanged: checkPin,
+                                            decoration: InputDecoration(
+                                              hintText: 'Enter 6-digit pincode',
+                                              hintStyle: GoogleFonts.inter(
+                                                fontSize: 13,
+                                                letterSpacing: 0,
+                                                color: Colors.grey.shade400,
+                                                fontWeight: FontWeight.normal,
+                                              ),
+                                              counterText: '',
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                            ),
+                                          ),
+                                        ),
+                                        if (controller.text.isNotEmpty)
+                                          IconButton(
+                                            icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+                                            onPressed: () {
+                                              controller.clear();
+                                              checkPin('');
+                                            },
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  if (statusMessage != null) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: isAvailable == true
+                                            ? const Color(0xFFE8F5E9)
+                                            : Colors.red.shade50,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            isAvailable == true ? Icons.check_circle : Icons.error_outline,
+                                            size: 16,
+                                            color: isAvailable == true
+                                                ? const Color(0xFF2E7D32)
+                                                : Colors.red.shade700,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              statusMessage!,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: isAvailable == true
+                                                    ? const Color(0xFF2E7D32)
+                                                    : Colors.red.shade700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+
+                                  const SizedBox(height: 16),
+                                  Builder(
+                                    builder: (context) {
+                                      final cleanPin = controller.text.trim().replaceAll(RegExp(r'\D'), '');
+                                      final bool isPinComplete = cleanPin.length == 6;
+
+                                      return SizedBox(
+                                        width: double.infinity,
+                                        height: 48,
+                                        child: ElevatedButton(
+                                          onPressed: isPinComplete
+                                              ? () async {
+                                                  await PincodeService.saveUserPincode(cleanPin);
+                                                  if (context.mounted) {
+                                                    Navigator.pop(sheetContext);
+                                                    ScaffoldMessenger.of(context).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text('Delivery location updated to $cleanPin 📍'),
+                                                        backgroundColor: const Color(0xFF2E7D32),
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              : null,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF2E7D32),
+                                            foregroundColor: Colors.white,
+                                            disabledBackgroundColor: Colors.grey.shade300,
+                                            disabledForegroundColor: Colors.grey.shade500,
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Confirm Location',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    if (statusMessage != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isAvailable == true
-                              ? const Color(0xFFE8F5E9)
-                              : Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isAvailable == true ? Icons.check_circle : Icons.error_outline,
-                              size: 16,
-                              color: isAvailable == true
-                                  ? const Color(0xFF2E7D32)
-                                  : Colors.red.shade700,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                statusMessage!,
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: isAvailable == true
-                                      ? const Color(0xFF2E7D32)
-                                      : Colors.red.shade700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
-                    Builder(
-                      builder: (context) {
-                        final cleanPin = controller.text.trim().replaceAll(RegExp(r'\D'), '');
-                        final bool isPinComplete = cleanPin.length == 6;
-
-                        return SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed: isPinComplete
-                                ? () async {
-                                    await PincodeService.saveUserPincode(cleanPin);
-                                    if (context.mounted) {
-                                      Navigator.pop(sheetContext);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Delivery location updated to $cleanPin 📍'),
-                                          backgroundColor: const Color(0xFF2E7D32),
-                                        ),
-                                      );
-                                    }
-                                  }
-                                : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.primaryColor,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor: Colors.grey.shade300,
-                              disabledForegroundColor: Colors.grey.shade500,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: Text(
-                              'Confirm Location',
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },

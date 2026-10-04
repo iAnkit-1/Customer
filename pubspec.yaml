@@ -75,8 +75,10 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/
     - assets/images/logo.png
     - assets/images/welcoming_cat.gif
+    - assets/images/delivery_gif.gif
     - assets/images/whatsapp_icon.png
     - assets/images/my-orders-icon.svg
 
