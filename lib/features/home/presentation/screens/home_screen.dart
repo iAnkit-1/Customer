@@ -287,12 +287,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           // Header GIF
                           Container(
                             width: double.infinity,
-                            color: const Color(0xFFF9F9FB),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            color: const Color(0xFFFFFFFF),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             alignment: Alignment.center,
                             child: Image.asset(
                               'assets/images/delivery_gif.gif',
-                              height: 150,
+                              height: 180,
                               fit: BoxFit.contain,
                               gaplessPlayback: true,
                               errorBuilder: (context, error, stackTrace) {
