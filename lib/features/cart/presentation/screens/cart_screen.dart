@@ -18,7 +18,11 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final Map<int, TextEditingController> _cakeMessageControllers = {};
+  final TextEditingController _couponCodeController = TextEditingController();
   bool _isLoadingCards = true;
+  bool _isApplyingCoupon = false;
+  String? _couponFeedbackMessage;
+  bool _isCouponSuccess = false;
 
   List<Map<String, dynamic>> _allGreetingCards = [];
 
@@ -58,11 +62,72 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  Future<void> _applyCoupon(CartProvider cartProvider) async {
+    final code = _couponCodeController.text.trim();
+    if (code.isEmpty) {
+      setState(() {
+        _isCouponSuccess = false;
+        _couponFeedbackMessage = 'Please enter a coupon code.';
+      });
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isApplyingCoupon = true;
+      _couponFeedbackMessage = null;
+    });
+
+    try {
+      final double currentTotal = cartProvider.itemsSubtotal + cartProvider.addOnsSubtotal + cartProvider.selectedCardPrice;
+      final res = await ApiService.validateCoupon(code, cartTotal: currentTotal);
+
+      if (!mounted) return;
+
+      if (res['valid'] == true && res['discount'] != null) {
+        final double discount = (res['discount'] as num).toDouble();
+        final String appliedCode = (res['code'] ?? code).toString().toUpperCase();
+        cartProvider.applyCoupon(appliedCode, discount);
+        _couponCodeController.text = appliedCode;
+        setState(() {
+          _isApplyingCoupon = false;
+          _isCouponSuccess = true;
+          _couponFeedbackMessage = res['message'] ?? 'congratulations, coupon code $appliedCode applied successfully.';
+        });
+      } else {
+        cartProvider.removeCoupon();
+        setState(() {
+          _isApplyingCoupon = false;
+          _isCouponSuccess = false;
+          _couponFeedbackMessage = res['message'] ?? 'sorry, this coupon code is not valid.';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      cartProvider.removeCoupon();
+      setState(() {
+        _isApplyingCoupon = false;
+        _isCouponSuccess = false;
+        _couponFeedbackMessage = 'sorry, this coupon code is not valid.';
+      });
+    }
+  }
+
+  void _removeCoupon(CartProvider cartProvider) {
+    cartProvider.removeCoupon();
+    _couponCodeController.clear();
+    setState(() {
+      _couponFeedbackMessage = null;
+      _isCouponSuccess = false;
+    });
+  }
+
   @override
   void dispose() {
     for (var controller in _cakeMessageControllers.values) {
       controller.dispose();
     }
+    _couponCodeController.dispose();
     super.dispose();
   }
 
@@ -262,7 +327,12 @@ class _CartScreenState extends State<CartScreen> {
 
     final double itemsSub = cartProvider.itemsSubtotal + cartProvider.addOnsSubtotal;
     final double cardPrice = cartProvider.selectedCardPrice;
-    final double totalAmount = itemsSub + cardPrice;
+    final double couponDiscount = cartProvider.couponDiscount;
+    final double totalAmount = (itemsSub + cardPrice - couponDiscount).clamp(0.0, double.infinity);
+
+    if (cartProvider.appliedCouponCode != null && _couponCodeController.text.isEmpty) {
+      _couponCodeController.text = cartProvider.appliedCouponCode!;
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9F9),
@@ -911,6 +981,9 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+
+                    // Coupon Code Card
+                    _buildCouponSection(context, cartProvider),
                     const SizedBox(height: 12),
 
                     // Billing Details Card
@@ -966,6 +1039,26 @@ class _CartScreenState extends State<CartScreen> {
                                     Text('Total Discount', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
                                     Text(
                                       '-₹${calcTotalDiscount.toStringAsFixed(0)}',
+                                      style: GoogleFonts.inter(
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF2E7D32),
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              if (cartProvider.couponDiscount > 0) ...[
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Coupon (${cartProvider.appliedCouponCode ?? "Applied"})',
+                                      style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13),
+                                    ),
+                                    Text(
+                                      '-₹${cartProvider.couponDiscount.toStringAsFixed(0)}',
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.bold,
                                         color: const Color(0xFF2E7D32),
@@ -1315,6 +1408,229 @@ class _CartScreenState extends State<CartScreen> {
                     ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCouponSection(BuildContext context, CartProvider cartProvider) {
+    final bool isApplied = cartProvider.appliedCouponCode != null && cartProvider.appliedCouponCode!.isNotEmpty;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Ticket / Coupon Icon
+                _buildCouponIcon(),
+                const SizedBox(width: 12),
+
+                // Text Field
+                Expanded(
+                  child: TextField(
+                    controller: _couponCodeController,
+                    textCapitalization: TextCapitalization.characters,
+                    enabled: !isApplied && !_isApplyingCoupon,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Have a coupon code?',
+                      hintStyle: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.normal,
+                      ),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      border: InputBorder.none,
+                    ),
+                    onSubmitted: (_) {
+                      if (!isApplied && !_isApplyingCoupon) {
+                        _applyCoupon(cartProvider);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+
+                // Apply / Applied Button
+                if (isApplied)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3E8FF),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Applied',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF7B52AB),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        onTap: () => _removeCoupon(cartProvider),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4.0),
+                          child: Icon(Icons.close, size: 18, color: Colors.grey),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _isApplyingCoupon ? null : () => _applyCoupon(cartProvider),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4EFFE),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: _isApplyingCoupon
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF7B52AB),
+                                ),
+                              )
+                            : Text(
+                                'Apply',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF7B52AB),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // In-screen Green / Red Ribbon UI
+          if (_couponFeedbackMessage != null && _couponFeedbackMessage!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: _isCouponSuccess ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: _isCouponSuccess ? const Color(0xFFA5D6A7) : const Color(0xFFFFCDD2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _isCouponSuccess ? Icons.check_circle : Icons.error_outline,
+                    color: _isCouponSuccess ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _couponFeedbackMessage!,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _isCouponSuccess ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCouponIcon() {
+    return SizedBox(
+      width: 28,
+      height: 24,
+      child: Stack(
+        children: [
+          // Blue top ticket
+          Positioned(
+            top: 0,
+            left: 5,
+            child: Container(
+              width: 22,
+              height: 13,
+              decoration: BoxDecoration(
+                color: const Color(0xFF7CD4FD),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                '%',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          // Pink / Coral bottom ticket with yellow accent
+          Positioned(
+            bottom: 0,
+            left: 0,
+            child: Container(
+              width: 22,
+              height: 13,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF5364),
+                borderRadius: BorderRadius.circular(3),
+                border: const Border(
+                  left: BorderSide(color: Color(0xFFFFD54F), width: 3),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                '%',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

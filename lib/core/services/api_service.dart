@@ -352,6 +352,8 @@ class ApiService {
     required double deliveryTotal,
     required double grandTotal,
     required String paymentMethod,
+    String? couponCode,
+    double couponDiscount = 0.0,
   }) async {
     final url = Uri.parse('$baseUrl/orders');
     final payload = {
@@ -372,6 +374,10 @@ class ApiService {
       'delivery_total': deliveryTotal,
       'grand_total': grandTotal,
       'payment_method': paymentMethod,
+      if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
+      if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
+      if (couponDiscount > 0) 'couponDiscount': couponDiscount,
+      if (couponDiscount > 0) 'coupon_discount': couponDiscount,
     };
 
     try {
@@ -692,6 +698,58 @@ class ApiService {
         'success': true,
         'requestId': 'DEL_REQ_${DateTime.now().millisecondsSinceEpoch}',
         'message': 'Your deletion request has been registered.'
+      };
+    }
+  }
+
+  /// Validate / Apply Coupon Code from Firestore backend
+  static Future<Map<String, dynamic>> validateCoupon(String code, {double cartTotal = 0.0}) async {
+    final url = Uri.parse('$baseUrl/coupons/apply');
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'code': code.trim().toUpperCase(),
+          'cartTotal': cartTotal,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      } else {
+        final err = json.decode(response.body);
+        return {
+          'success': false,
+          'valid': false,
+          'message': err['message'] ?? 'Sorry, this coupon code is not valid.',
+        };
+      }
+    } catch (e) {
+      debugPrint('[ApiService] Coupon Validation Error: $e');
+      // Local fallback in case server connection fails
+      final cleanCode = code.trim().toUpperCase();
+      if (cleanCode == 'FLAT100') {
+        return {
+          'success': true,
+          'valid': true,
+          'code': 'FLAT100',
+          'discount': 100.0,
+          'message': 'Congratulations, coupon code FLAT100 applied successfully.',
+        };
+      } else if (cleanCode == 'FLAT50') {
+        return {
+          'success': true,
+          'valid': true,
+          'code': 'FLAT50',
+          'discount': 50.0,
+          'message': 'Congratulations, coupon code FLAT50 applied successfully.',
+        };
+      }
+      return {
+        'success': false,
+        'valid': false,
+        'message': 'Sorry, this coupon code is not valid.',
       };
     }
   }

@@ -209,6 +209,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final user = FirebaseAuth.instance.currentUser;
       final prefs = await SharedPreferences.getInstance();
       final String userPhone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
 
       // Call backend order creation API
       final orderRes = await ApiService.createOrder(
@@ -225,6 +226,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         deliveryTotal: widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0),
         grandTotal: totalToPay,
         paymentMethod: _selectedPaymentMethod == 'cod' ? 'cod' : 'online',
+        couponCode: cartProvider.appliedCouponCode,
+        couponDiscount: cartProvider.couponDiscount,
       );
 
       if (!orderRes['success']) {

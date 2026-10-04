@@ -167,6 +167,10 @@ class CartProvider extends ChangeNotifier {
   bool _sendAnonymously = false;
   bool _sendBlankCard = false;
 
+  // Coupon Code properties
+  String? _appliedCouponCode;
+  double _couponDiscount = 0.0;
+
   List<CartItem> get items => _items;
 
   int get itemCount {
@@ -192,6 +196,21 @@ class CartProvider extends ChangeNotifier {
   String get selectedCardMessage => _selectedCardMessage;
   bool get sendAnonymously => _sendAnonymously;
   bool get sendBlankCard => _sendBlankCard;
+
+  String? get appliedCouponCode => _appliedCouponCode;
+  double get couponDiscount => _couponDiscount;
+
+  void applyCoupon(String code, double discount) {
+    _appliedCouponCode = code.trim().toUpperCase();
+    _couponDiscount = discount;
+    notifyListeners();
+  }
+
+  void removeCoupon() {
+    _appliedCouponCode = null;
+    _couponDiscount = 0.0;
+    notifyListeners();
+  }
 
   void setPincode(String pin) {
     _selectedPincode = pin;
@@ -470,7 +489,10 @@ class CartProvider extends ChangeNotifier {
     return total;
   }
 
-  double get grandTotal => itemsSubtotal + addOnsSubtotal + deliveryTotal + _selectedCardPrice;
+  double get grandTotal {
+    final rawTotal = itemsSubtotal + addOnsSubtotal + deliveryTotal + _selectedCardPrice - _couponDiscount;
+    return rawTotal < 0 ? 0.0 : rawTotal;
+  }
 
   void clearCart() {
     _items.clear();
@@ -486,6 +508,8 @@ class CartProvider extends ChangeNotifier {
     _selectedCardMessage = '';
     _sendAnonymously = false;
     _sendBlankCard = false;
+    _appliedCouponCode = null;
+    _couponDiscount = 0.0;
     notifyListeners();
   }
 }
