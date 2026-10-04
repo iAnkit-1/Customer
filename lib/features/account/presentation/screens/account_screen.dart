@@ -170,65 +170,9 @@ class _AccountScreenState extends State<AccountScreen> {
                   );
                 }
               },
-              child: const Text('Save', style: TextStyle(color: oliveGreen, fontWeight: FontWeight.bold)),
+              child: const Text('Save', style: TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
             ),
           ],
-        );
-      },
-    );
-  }
-
-  void _showCurrencySheet() {
-    final currencies = [
-      {'code': 'INR', 'symbol': '₹', 'label': 'Indian Rupee (INR)'},
-      {'code': 'USD', 'symbol': '\$', 'label': 'US Dollar (USD)'},
-      {'code': 'AED', 'symbol': 'AED ', 'label': 'UAE Dirham (AED)'},
-      {'code': 'GBP', 'symbol': '£', 'label': 'British Pound (GBP)'},
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Select Currency',
-                style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
-              ),
-              const SizedBox(height: 12),
-              ...currencies.map((curr) {
-                final isSelected = curr['code'] == _currency;
-                return ListTile(
-                  title: Text(curr['label']!, style: const TextStyle(fontSize: 14)),
-                  trailing: isSelected ? const Icon(Icons.check, color: oliveGreen) : null,
-                  contentPadding: EdgeInsets.zero,
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    Navigator.pop(context);
-                    
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setString('user_currency', curr['code']!);
-                    setState(() {
-                      _currency = curr['code']!;
-                    });
-                    
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text('Currency switched to ${curr['code']}'),
-                        backgroundColor: oliveGreen,
-                      ),
-                    );
-                  },
-                );
-              }),
-            ],
-          ),
         );
       },
     );

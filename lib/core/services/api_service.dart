@@ -753,6 +753,94 @@ class ApiService {
       };
     }
   }
+
+  /// Fetch User Reminders from Backend / Firestore
+  static Future<List<Map<String, dynamic>>> fetchUserReminders({String? phone, String? userId}) async {
+    try {
+      final queryParams = <String, String>{};
+      if (phone != null && phone.isNotEmpty) queryParams['phone'] = phone;
+      if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
+
+      final uri = Uri.parse('$baseUrl/reminders').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final response = await http.get(uri);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true && data['reminders'] is List) {
+          return List<Map<String, dynamic>>.from(data['reminders']);
+        }
+      }
+      return [];
+    } catch (e) {
+      debugPrint('[ApiService] Fetch Reminders Error: $e');
+      return [];
+    }
+  }
+
+  /// Create New User Reminder in Backend / Firestore
+  static Future<Map<String, dynamic>> createReminder({
+    required String note,
+    required String occasion,
+    required String date,
+    required String time,
+    String? phone,
+    String? userId,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl/reminders');
+      final payload = {
+        'note': note.trim(),
+        'occasion': occasion,
+        'date': date,
+        'time': time,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+      };
+
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      } else {
+        final err = json.decode(response.body);
+        return {
+          'success': false,
+          'message': err['message'] ?? 'Failed to save reminder.',
+        };
+      }
+    } catch (e) {
+      debugPrint('[ApiService] Create Reminder Error: $e');
+      return {
+        'success': false,
+        'message': 'Network error while saving reminder.',
+      };
+    }
+  }
+
+  /// Delete User Reminder
+  static Future<bool> deleteReminder(String id, {String? phone, String? userId}) async {
+    try {
+      final queryParams = <String, String>{};
+      if (phone != null && phone.isNotEmpty) queryParams['phone'] = phone;
+      if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
+
+      final uri = Uri.parse('$baseUrl/reminders/$id').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final response = await http.delete(uri);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['success'] == true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('[ApiService] Delete Reminder Error: $e');
+      return false;
+    }
+  }
 }
 
 /// Model for a delivery charge option fetched from Firestore via backend.
