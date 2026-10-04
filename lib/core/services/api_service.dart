@@ -601,6 +601,42 @@ class ApiService {
     }).toList();
   }
 
+  /// Fetches celebration category items (cake topper, cake accessories, party specials, gift) from the dedicated backend API endpoint.
+  static Future<List<Product>> fetchCelebrationProducts() async {
+    final url = Uri.parse('$baseUrl/products/celebration');
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final list = data['products'] as List<dynamic>? ?? [];
+        final parsed = list
+            .map((item) => Product.fromMap(item as Map<String, dynamic>))
+            .toList();
+        if (parsed.isNotEmpty) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchCelebrationProducts notice: $e');
+    }
+
+    // Fallback: Filter from all products
+    final all = await fetchProductsFromDb();
+    return all.where((p) {
+      final cat = p.category.toLowerCase().trim();
+      final subCat = p.subCategory.toLowerCase().trim();
+      final title = p.title.toLowerCase().trim();
+      final tags = p.tags.map((t) => t.toLowerCase()).toList();
+
+      final isTopper = cat.contains('topper') || subCat.contains('topper') || title.contains('topper') || tags.contains('topper');
+      final isAccessories = cat.contains('accessor') || subCat.contains('accessor') || cat.contains('candle') || subCat.contains('candle') || title.contains('candle') || tags.contains('candle');
+      final isParty = cat.contains('party') || subCat.contains('party') || title.contains('popper') || tags.contains('party');
+      final isGift = cat == 'gift' || cat == 'gifts' || subCat == 'gift' || (cat.contains('gift') && !cat.contains('hamper'));
+
+      return isTopper || isAccessories || isParty || isGift;
+    }).toList();
+  }
+
   // ─── Delivery Charges ───────────────────────────────────────────────────────
 
   /// Fetches delivery charge options from the backend API.

@@ -128,6 +128,55 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
     }
   }
 
+  bool _isExcludedCakeAddonOrCard(Product p) {
+    final cat = p.category.toLowerCase().trim();
+    final subCat = p.subCategory.toLowerCase().trim();
+    final title = p.title.toLowerCase().trim();
+    final tags = p.tags.map((t) => t.toLowerCase()).toList();
+
+    final isCard = cat == 'greeting-card' ||
+        cat == 'greeting-cards' ||
+        cat == 'greeting card' ||
+        cat == 'greeting cards' ||
+        cat == 'greeting' ||
+        cat == 'greetings' ||
+        cat.contains('greeting-card') ||
+        cat.contains('greeting card') ||
+        cat.contains('greeting') ||
+        subCat.contains('greeting-card') ||
+        subCat.contains('greeting card') ||
+        subCat.contains('greeting') ||
+        tags.contains('greeting card') ||
+        tags.contains('greeting-card') ||
+        tags.contains('greeting') ||
+        tags.contains('greeting-cards');
+
+    final isTopper = cat == 'cake topper' ||
+        cat == 'cake toppers' ||
+        cat.contains('cake topper') ||
+        cat.contains('topper') ||
+        subCat.contains('cake topper') ||
+        subCat.contains('topper') ||
+        tags.contains('cake topper') ||
+        tags.contains('topper') ||
+        title.contains('topper');
+
+    final isAccessories = cat == 'cake accessories' ||
+        cat == 'cake accessory' ||
+        cat.contains('cake accessories') ||
+        cat.contains('cake accessory') ||
+        cat.contains('candle') ||
+        subCat.contains('cake accessories') ||
+        subCat.contains('candle') ||
+        tags.contains('cake accessories') ||
+        tags.contains('candle') ||
+        title.contains('candle') ||
+        title.contains('knife') ||
+        title.contains('sparkle');
+
+    return isCard || isTopper || isAccessories;
+  }
+
   bool _matchesCategory(Product p, String catId) {
     final cat = p.category.toLowerCase().trim();
     final subCat = p.subCategory.toLowerCase().trim();
@@ -138,6 +187,10 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
     }
 
     if (catId == 'All') {
+      // Exclude greeting card, cake topper, and cake accessories items from 'All' tab
+      if (_isExcludedCakeAddonOrCard(p)) {
+        return false;
+      }
       return true;
     }
 

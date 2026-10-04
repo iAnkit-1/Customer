@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
+import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
-/// Modal bottom sheet widget displaying add-on categories and products for cakes.
+/// Modal bottom sheet widget displaying add-on categories and products for celebrations & cakes,
+/// matching the exact rich design with circular image category tabs as Extra Special bottom sheet.
 class CakeAddonsBottomSheet extends StatefulWidget {
   final Product product;
   final int quantity;
@@ -57,36 +61,34 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
   final Map<String, int> _selectedAddonQuantities = {};
   final Map<String, Product> _selectedAddonProducts = {};
 
-  final List<Map<String, dynamic>> _cakeCategories = [
+  List<Product> _celebrationProducts = [];
+
+  // Curated Celebration Category Tabs with Circular Image Icons
+  final List<Map<String, String>> _categories = [
     {
       'id': 'all',
-      'name': 'All',
-      'icon': Icons.auto_awesome_rounded,
-      'color': const Color(0xFFE91E63),
+      'name': 'All ✨',
+      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20230926124759/happy-birthday-star-topper.jpg',
     },
     {
       'id': 'cake topper',
       'name': 'Cake Toppers',
-      'icon': Icons.star_rounded,
-      'color': const Color(0xFFFF9800),
+      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20230926124759/happy-birthday-star-topper.jpg',
     },
     {
       'id': 'cake accessories',
       'name': 'Accessories',
-      'icon': Icons.local_fire_department_rounded,
-      'color': const Color(0xFF9C27B0),
+      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20250428102631/golden-1-number-candle.jpg',
     },
     {
       'id': 'party specials',
       'name': 'Party Specials',
-      'icon': Icons.celebration_rounded,
-      'color': const Color(0xFF2196F3),
+      'image': 'https://www.bbassets.com/media/uploads/p/l/40196531_3-b-vishal-party-poppers-assorted-30-cm.jpg',
     },
     {
-      'id': 'gourmet',
-      'name': 'Gourmet',
-      'icon': Icons.cookie_rounded,
-      'color': const Color(0xFF4CAF50),
+      'id': 'gift',
+      'name': 'Gifts',
+      'image': 'https://www.oyegifts.com/cdn/shop/files/Luxury-Personalized-Birthday-Gift-Hamper-for-Men.jpg?v=1779186267&width=980',
     },
   ];
 
@@ -100,6 +102,21 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
         _selectedAddonProducts[p.id] = p;
       }
     }
+    _celebrationProducts = widget.allDbProducts;
+    _fetchCelebrationItems();
+  }
+
+  Future<void> _fetchCelebrationItems() async {
+    try {
+      final items = await ApiService.fetchCelebrationProducts();
+      if (items.isNotEmpty && mounted) {
+        setState(() {
+          _celebrationProducts = items;
+        });
+      }
+    } catch (e) {
+      debugPrint('[CakeAddonsBottomSheet] Notice fetching celebration products: $e');
+    }
   }
 
   bool _matchesCategory(Product p, String catId) {
@@ -108,13 +125,23 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
     final title = p.title.toLowerCase().trim();
     final tags = p.tags.map((t) => t.toLowerCase().trim()).toList();
 
+    // Never show daily flowers or custom orders
+    if (cat == 'daily' || cat == 'custom' || subCat.contains('daily') || subCat.contains('custom')) {
+      return false;
+    }
+
     bool isTopper() =>
+        cat == 'cake topper' ||
+        cat == 'cake toppers' ||
         cat.contains('topper') ||
         subCat.contains('topper') ||
         title.contains('topper') ||
-        tags.contains('topper');
+        tags.contains('topper') ||
+        tags.contains('cake topper');
 
     bool isAccessories() =>
+        cat == 'cake accessories' ||
+        cat == 'cake accessory' ||
         cat.contains('accessor') ||
         subCat.contains('accessor') ||
         cat.contains('candle') ||
@@ -124,12 +151,14 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
         subCat.contains('knife') ||
         title.contains('sparkle') ||
         tags.contains('accessories') ||
-        tags.contains('candle');
+        tags.contains('candle') ||
+        tags.contains('cake accessories');
 
     bool isPartySpecials() =>
+        cat == 'party specials' ||
+        cat == 'party special' ||
         cat.contains('party') ||
         subCat.contains('party') ||
-        cat.contains('special') ||
         subCat.contains('popper') ||
         title.contains('popper') ||
         title.contains('balloon') ||
@@ -138,26 +167,25 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
         tags.contains('party') ||
         tags.contains('party specials');
 
-    bool isGourmet() =>
-        cat.contains('gourmet') ||
-        subCat.contains('gourmet') ||
-        cat.contains('chocolate') ||
-        subCat.contains('chocolate') ||
-        title.contains('chocolate') ||
-        cat.contains('sweet') ||
-        tags.contains('gourmet') ||
-        tags.contains('chocolate');
+    bool isGift() =>
+        cat == 'gift' ||
+        cat == 'gifts' ||
+        subCat == 'gift' ||
+        subCat == 'gifts' ||
+        tags.contains('gift') ||
+        tags.contains('gifts') ||
+        (cat.contains('gift') && !cat.contains('hamper'));
 
     if (catId == 'all') {
-      return isTopper() || isAccessories() || isPartySpecials() || isGourmet();
+      return isTopper() || isAccessories() || isPartySpecials() || isGift();
     } else if (catId == 'cake topper') {
       return isTopper();
     } else if (catId == 'cake accessories') {
       return isAccessories();
     } else if (catId == 'party specials') {
       return isPartySpecials();
-    } else if (catId == 'gourmet') {
-      return isGourmet();
+    } else if (catId == 'gift') {
+      return isGift();
     }
     return false;
   }
@@ -191,9 +219,345 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
     );
   }
 
+  Widget _buildCategoryCircle(Map<String, String> cat, bool isSelected) {
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _activeCategory = cat['id']!;
+        });
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 58,
+              height: 58,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? AppTheme.primaryColor : Colors.grey.shade300,
+                  width: isSelected ? 2.5 : 1.2,
+                ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppTheme.primaryColor.withValues(alpha: 0.25),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+              ),
+              child: ClipOval(
+                child: AppCachedImage(
+                  imageUrl: cat['image']!,
+                  fit: BoxFit.cover,
+                  errorWidget: Container(
+                    color: AppTheme.lightPinkBackground,
+                    child: const Icon(Icons.cake_outlined, color: AppTheme.primaryColor, size: 24),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
+            SizedBox(
+              width: 68,
+              child: Text(
+                cat['name']!,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  color: isSelected ? AppTheme.primaryColor : AppTheme.textPrimary,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProductCard(Product item) {
+    final int qty = _selectedAddonQuantities[item.id] ?? 0;
+    final double discount = item.originalPrice > item.price
+        ? ((item.originalPrice - item.price) / item.originalPrice * 100)
+        : 0;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => ProductDetailScreen(product: item),
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: qty > 0 ? AppTheme.primaryColor.withValues(alpha: 0.5) : AppTheme.borderColor,
+            width: qty > 0 ? 1.4 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: qty > 0 ? 0.07 : 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Image Box with Best Seller Tag & Floating + ADD Stepper
+            Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: 1.05,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      color: AppTheme.lightPinkBackground.withValues(alpha: 0.3),
+                      child: _AutoImageSlider(imageUrls: item.displayImages),
+                    ),
+                  ),
+                ),
+
+                // Best Seller tag overlay
+                if (item.isBestSeller)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Best Seller',
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Floating Compact ADD / Stepper Button
+                Positioned(
+                  bottom: 6,
+                  right: 6,
+                  child: Builder(
+                    builder: (context) {
+                      final int maxStock = item.stock > 0 ? item.stock.toInt() : 999999;
+                      final bool canAdd = item.stock > 0 ? (qty < maxStock) : true;
+                      final bool isOutOfStock = item.stock <= 0;
+
+                      if (qty == 0) {
+                        return GestureDetector(
+                          onTap: isOutOfStock
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _selectedAddonQuantities[item.id] = 1;
+                                    _selectedAddonProducts[item.id] = item;
+                                  });
+                                },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(isOutOfStock ? Icons.block : Icons.add, color: Colors.white, size: 12),
+                                const SizedBox(width: 2),
+                                Text(
+                                  isOutOfStock ? 'OUT' : 'ADD',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  if (qty > 1) {
+                                    _selectedAddonQuantities[item.id] = qty - 1;
+                                  } else {
+                                    _selectedAddonQuantities.remove(item.id);
+                                    _selectedAddonProducts.remove(item.id);
+                                  }
+                                });
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(Icons.remove, color: Colors.white, size: 12),
+                              ),
+                            ),
+                            Text(
+                              '$qty',
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: canAdd
+                                  ? () {
+                                      setState(() {
+                                        _selectedAddonQuantities[item.id] = qty + 1;
+                                      });
+                                    }
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(
+                                  Icons.add,
+                                  color: canAdd ? Colors.white : Colors.white.withValues(alpha: 0.35),
+                                  size: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 6),
+
+            // 2. Product Title
+            Text(
+              item.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+
+            const SizedBox(height: 2),
+
+            // 3. Subtitle / Category
+            Text(
+              item.subCategory.isNotEmpty ? item.subCategory : item.category,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 10,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            // 4. Price & Rating Row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Price + Strikethrough
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '₹${item.price.toInt()}',
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                    if (discount > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '₹${item.originalPrice.toInt()}',
+                        style: GoogleFonts.inter(
+                          fontSize: 9.5,
+                          color: Colors.grey.shade500,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // Rating Badge
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.star_rounded, color: AppTheme.secondaryColor, size: 13),
+                    const SizedBox(width: 1),
+                    Text(
+                      item.rating.toString(),
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.secondaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final List<Product> availableProducts = widget.allDbProducts.where((p) {
+    final List<Product> availableProducts = _celebrationProducts.where((p) {
       if (p.id == widget.product.id) return false;
       return _matchesCategory(p, _activeCategory);
     }).toList();
@@ -252,7 +616,7 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                           Text(
                             'Make Celebration Special',
                             style: GoogleFonts.inter(
-                              fontSize: 17,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary,
                             ),
@@ -263,7 +627,7 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Pair your cake with candles, toppers, props & treats',
+                        'Pair your cake with candles, toppers, props & gifts',
                         style: GoogleFonts.inter(
                           fontSize: 11.5,
                           color: AppTheme.textSecondary,
@@ -293,88 +657,18 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
 
           const SizedBox(height: 14),
 
-          // Horizontally Scrollable Category Tabs with Circular Icons
+          // Horizontally Scrollable Category Tabs with Circular Image Icons
           SizedBox(
-            height: 84,
+            height: 88,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _cakeCategories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: _categories.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 2),
               itemBuilder: (context, index) {
-                final cat = _cakeCategories[index];
+                final cat = _categories[index];
                 final isSelected = _activeCategory == cat['id'];
-                final IconData icon = cat['icon'] as IconData;
-                final Color color = cat['color'] as Color;
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _activeCategory = cat['id'] as String;
-                    });
-                  },
-                  child: SizedBox(
-                    width: 68,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isSelected
-                                ? AppTheme.primaryColor
-                                : Colors.grey.shade50,
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppTheme.primaryColor
-                                  : Colors.grey.shade200,
-                              width: isSelected ? 2.0 : 1.2,
-                            ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: AppTheme.primaryColor.withOpacity(0.35),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.02),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 1),
-                                    ),
-                                  ],
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 24,
-                            color: isSelected ? Colors.white : color,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          cat['name'] as String,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 10.5,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            color: isSelected
-                                ? AppTheme.primaryColor
-                                : AppTheme.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
+                return _buildCategoryCircle(cat, isSelected);
               },
             ),
           ),
@@ -382,7 +676,7 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
           const Divider(height: 1, thickness: 1, color: Color(0xFFF0F0F0)),
           const SizedBox(height: 10),
 
-          // Products Grid
+          // Products Grid (with rich ProductCard design)
           Expanded(
             child: availableProducts.isEmpty
                 ? Center(
@@ -390,13 +684,13 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.inventory_2_outlined,
+                          Icons.celebration_outlined,
                           size: 40,
                           color: Colors.grey.shade400,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'No add-on items found in this category.',
+                          'No celebration items found in this category.',
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             color: AppTheme.textSecondary,
@@ -408,283 +702,15 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     itemCount: availableProducts.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: 0.65,
+                      childAspectRatio: 0.72,
                     ),
                     itemBuilder: (context, index) {
                       final item = availableProducts[index];
-                      final int qty = _selectedAddonQuantities[item.id] ?? 0;
-                      final double discount = item.originalPrice > item.price
-                          ? ((item.originalPrice - item.price) / item.originalPrice * 100)
-                          : 0;
-
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: qty > 0
-                                ? AppTheme.primaryColor.withOpacity(0.5)
-                                : AppTheme.borderColor,
-                            width: qty > 0 ? 1.4 : 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(qty > 0 ? 0.06 : 0.03),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Product Image Box with Badge
-                            Stack(
-                              children: [
-                                AspectRatio(
-                                  aspectRatio: 1.05,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      color: AppTheme.lightPinkBackground.withOpacity(0.3),
-                                      child: AppCachedImage(
-                                        imageUrl: item.displayImages.isNotEmpty
-                                            ? item.displayImages.first
-                                            : '',
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (discount > 0)
-                                  Positioned(
-                                    top: 4,
-                                    left: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF2E7D32),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        '${discount.round()}% OFF',
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white,
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 8),
-
-                            // Title
-                            Text(
-                              item.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                                height: 1.2,
-                              ),
-                            ),
-
-                            const SizedBox(height: 3),
-
-                            // Subtitle / Subcategory
-                            Text(
-                              item.subCategory.isNotEmpty
-                                  ? item.subCategory
-                                  : item.category,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 10,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-
-                            const Spacer(),
-
-                            // Price & Add Button Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '₹${item.price.toInt()}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppTheme.textPrimary,
-                                      ),
-                                    ),
-                                    if (item.originalPrice > item.price)
-                                      Text(
-                                        '₹${item.originalPrice.toInt()}',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 9.5,
-                                          color: Colors.grey.shade500,
-                                          decoration: TextDecoration.lineThrough,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-
-                                // ADD BUTTON / QUANTITY CONTROLLER
-                                Builder(
-                                  builder: (context) {
-                                    final int maxStock = item.stock > 0 ? item.stock.toInt() : 999999;
-                                    final bool canAdd = item.stock > 0 ? (qty < maxStock) : true;
-                                    final bool isOutOfStock = item.stock <= 0;
-
-                                    if (qty == 0) {
-                                      return GestureDetector(
-                                        onTap: isOutOfStock
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _selectedAddonQuantities[item.id] = 1;
-                                                  _selectedAddonProducts[item.id] = item;
-                                                });
-                                              },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 4.5,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isOutOfStock ? Colors.grey.shade100 : Colors.white,
-                                            borderRadius: BorderRadius.circular(10),
-                                            border: Border.all(
-                                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
-                                              width: 1.2,
-                                            ),
-                                            boxShadow: isOutOfStock
-                                                ? []
-                                                : [
-                                                    BoxShadow(
-                                                      color: AppTheme.primaryColor.withOpacity(0.12),
-                                                      blurRadius: 4,
-                                                      offset: const Offset(0, 2),
-                                                    ),
-                                                  ],
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                isOutOfStock ? Icons.block : Icons.add,
-                                                color: isOutOfStock ? Colors.grey.shade500 : AppTheme.primaryColor,
-                                                size: 11,
-                                              ),
-                                              const SizedBox(width: 2),
-                                              Text(
-                                                isOutOfStock ? 'OUT' : 'ADD',
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: isOutOfStock ? Colors.grey.shade500 : AppTheme.primaryColor,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }
-
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.primaryColor,
-                                        borderRadius: BorderRadius.circular(10),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppTheme.primaryColor.withOpacity(0.3),
-                                            blurRadius: 4,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          GestureDetector(
-                                            onTap: () {
-                                              setState(() {
-                                                if (qty > 1) {
-                                                  _selectedAddonQuantities[item.id] = qty - 1;
-                                                } else {
-                                                  _selectedAddonQuantities.remove(item.id);
-                                                  _selectedAddonProducts.remove(item.id);
-                                                }
-                                              });
-                                            },
-                                            child: const Padding(
-                                              padding: EdgeInsets.symmetric(horizontal: 4),
-                                              child: Icon(
-                                                Icons.remove,
-                                                color: Colors.white,
-                                                size: 12,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            '$qty',
-                                            style: GoogleFonts.inter(
-                                              color: Colors.white,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                          GestureDetector(
-                                            onTap: canAdd
-                                                ? () {
-                                                    setState(() {
-                                                      _selectedAddonQuantities[item.id] = qty + 1;
-                                                    });
-                                                  }
-                                                : null,
-                                            child: Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                                              child: Icon(
-                                                Icons.add,
-                                                color: canAdd ? Colors.white : Colors.white.withValues(alpha: 0.35),
-                                                size: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
+                      return _buildProductCard(item);
                     },
                   ),
           ),
@@ -702,7 +728,7 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, -4),
                 ),
@@ -749,9 +775,9 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                             child: Text(
                               'Skip Add-ons',
                               style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey.shade700,
                               ),
                             ),
                           ),
@@ -760,30 +786,33 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
                       ],
                       Expanded(
                         flex: 2,
-                        child: ElevatedButton.icon(
+                        child: ElevatedButton(
                           onPressed: () => _proceedToCart(includeAddons: true),
-                          icon: const Icon(
-                            Icons.shopping_cart_checkout_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          label: Text(
-                            totalAddonsCount > 0
-                                ? 'Continue to Cart ($totalAddonsCount)'
-                                : 'Continue to Cart',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
                             elevation: 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                totalAddonsCount > 0
+                                    ? 'CONTINUE WITH ADD-ONS (₹${grandTotal.toInt()})'
+                                    : 'CONTINUE TO CART',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward_rounded, size: 16),
+                            ],
                           ),
                         ),
                       ),
@@ -795,6 +824,82 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Auto Image Slider for Celebration Product Cards
+class _AutoImageSlider extends StatefulWidget {
+  final List<String> imageUrls;
+  const _AutoImageSlider({required this.imageUrls});
+
+  @override
+  State<_AutoImageSlider> createState() => _AutoImageSliderState();
+}
+
+class _AutoImageSliderState extends State<_AutoImageSlider> {
+  late final PageController _pageController;
+  Timer? _timer;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    if (widget.imageUrls.length > 1) {
+      _startAutoSlide();
+    }
+  }
+
+  void _startAutoSlide() {
+    _timer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!mounted || widget.imageUrls.length <= 1) return;
+      _currentPage = (_currentPage + 1) % widget.imageUrls.length;
+      if (_pageController.hasClients) {
+        _pageController.animateToPage(
+          _currentPage,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.imageUrls.isEmpty) {
+      return Container(
+        color: AppTheme.lightPinkBackground,
+        child: const Center(
+          child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+        ),
+      );
+    }
+
+    return PageView.builder(
+      controller: _pageController,
+      physics: const BouncingScrollPhysics(),
+      itemCount: widget.imageUrls.length,
+      itemBuilder: (context, index) {
+        final imgUrl = widget.imageUrls[index];
+        return AppCachedImage(
+          imageUrl: imgUrl,
+          fit: BoxFit.cover,
+          errorWidget: Container(
+            color: AppTheme.lightPinkBackground,
+            child: const Center(
+              child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+            ),
+          ),
+        );
+      },
     );
   }
 }

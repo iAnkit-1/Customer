@@ -290,37 +290,43 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: const Color(0xFFFFFFFF),
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             alignment: Alignment.center,
-                            child: Image.asset(
-                              'assets/images/delivery_gif.gif',
-                              height: 180,
-                              fit: BoxFit.contain,
-                              gaplessPlayback: true,
-                              errorBuilder: (context, error, stackTrace) {
-                                debugPrint('[HomeScreen] delivery_gif.gif error: $error');
-                                return Container(
-                                  height: 150,
-                                  alignment: Alignment.center,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.local_shipping_outlined,
-                                        size: 56,
-                                        color: Color(0xFF2E7D32),
+                            child: ClipRect(
+                              child: Align(
+                                alignment: Alignment.bottomCenter,
+                                heightFactor: 0.98,
+                                child: Image.asset(
+                                  'assets/images/delivery_gif.gif',
+                                  height: 180,
+                                  fit: BoxFit.contain,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    debugPrint('[HomeScreen] delivery_gif.gif error: $error');
+                                    return Container(
+                                      height: 150,
+                                      alignment: Alignment.center,
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.local_shipping_outlined,
+                                            size: 56,
+                                            color: Color(0xFF2E7D32),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            'Express Delivery Across Tricity 🌸',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFF2E7D32),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        'Express Delivery Across Tricity 🌸',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFF2E7D32),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           ),
 

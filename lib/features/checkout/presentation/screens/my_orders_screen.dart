@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +13,25 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
+
+String _extractItemImage(Map<String, dynamic> itemMap) {
+  final img = itemMap['productImage'] ??
+      itemMap['imageUrl'] ??
+      itemMap['product_image'] ??
+      itemMap['image'] ??
+      '';
+  if (img != null && img.toString().trim().isNotEmpty) {
+    return img.toString().trim();
+  }
+  final images = itemMap['images'];
+  if (images is List && images.isNotEmpty) {
+    final first = images.first;
+    if (first != null && first.toString().trim().isNotEmpty) {
+      return first.toString().trim();
+    }
+  }
+  return '';
+}
 
 class MyOrdersScreen extends StatefulWidget {
   const MyOrdersScreen({super.key});
@@ -331,8 +349,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           String firstItemTitle = 'Order Item';
                           if (items.isNotEmpty && items.first is Map<String, dynamic>) {
                             final firstItem = items.first as Map<String, dynamic>;
-                            firstItemImage = firstItem['imageUrl'] ?? firstItem['product_image'] ?? '';
-                            firstItemTitle = firstItem['productTitle'] ?? firstItem['product_title'] ?? 'Order Item';
+                            firstItemImage = _extractItemImage(firstItem);
+                            firstItemTitle = (firstItem['productTitle'] ?? firstItem['product_title'] ?? firstItem['productName'] ?? firstItem['name'] ?? 'Order Item').toString();
                           }
 
                           return GestureDetector(
@@ -592,8 +610,8 @@ class OrderDetailsScreen extends StatelessWidget {
 
   void _navigateToProductDetail(BuildContext context, Map<String, dynamic> itemMap) async {
     final String productId = (itemMap['productId'] ?? itemMap['product_id'] ?? itemMap['id'] ?? '').toString();
-    final String title = (itemMap['productTitle'] ?? itemMap['product_title'] ?? 'Flower Studio Product').toString();
-    final String image = (itemMap['imageUrl'] ?? itemMap['product_image'] ?? '').toString();
+    final String title = (itemMap['productTitle'] ?? itemMap['product_title'] ?? itemMap['productName'] ?? 'Flower Studio Product').toString();
+    final String image = _extractItemImage(itemMap);
     final double price = (itemMap['orderPrice'] ?? itemMap['price'] ?? 0.0 as num).toDouble();
     final double mrp = (itemMap['listingPrice'] ?? itemMap['mrp'] ?? price).toDouble();
 
@@ -867,8 +885,8 @@ class OrderDetailsScreen extends StatelessWidget {
                   separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   itemBuilder: (context, idx) {
                     final item = rawItems[idx] as Map<String, dynamic>;
-                    final String itemTitle = (item['productTitle'] ?? item['product_title'] ?? 'Product Item').toString();
-                    final String itemImg = (item['productImage'] ?? item['imageUrl'] ?? item['product_image'] ?? '').toString();
+                    final String itemTitle = (item['productTitle'] ?? item['product_title'] ?? item['productName'] ?? 'Product Item').toString();
+                    final String itemImg = _extractItemImage(item);
                     final int qty = int.tryParse((item['quantity'] ?? 1).toString()) ?? 1;
                     final double orderPrice = double.tryParse((item['orderPrice'] ?? item['price'] ?? 0).toString()) ?? 0.0;
                     final double listingPrice = double.tryParse((item['listingPrice'] ?? item['mrp'] ?? orderPrice).toString()) ?? orderPrice;
@@ -986,8 +1004,8 @@ class OrderDetailsScreen extends StatelessWidget {
                           Column(
                             children: addOns.map((addOn) {
                               if (addOn is! Map<String, dynamic>) return const SizedBox.shrink();
-                              final String addOnTitle = (addOn['productTitle'] ?? addOn['product_title'] ?? 'Add-on Item').toString();
-                              final String addOnImg = (addOn['imageUrl'] ?? addOn['product_image'] ?? '').toString();
+                              final String addOnTitle = (addOn['productTitle'] ?? addOn['product_title'] ?? addOn['productName'] ?? 'Add-on Item').toString();
+                              final String addOnImg = _extractItemImage(addOn);
                               final int addOnQty = int.tryParse((addOn['quantity'] ?? 1).toString()) ?? 1;
                               final double addOnOrderPrice = double.tryParse((addOn['orderPrice'] ?? addOn['price'] ?? 0).toString()) ?? 0.0;
 
@@ -1095,54 +1113,6 @@ class OrderDetailsScreen extends StatelessWidget {
                           child: Text(
                             deliveryAddress,
                             style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700, height: 1.4),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: deliveryAddress));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Address copied to clipboard!')),
-                            );
-                          },
-                          icon: const Icon(Icons.copy_rounded, size: 14),
-                          label: Text('COPY ADDRESS', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey.shade100,
-                            foregroundColor: Colors.black87,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: () async {
-                            final lat = delDetails['latitude'];
-                            final lng = delDetails['longitude'];
-                            String mapUrl = '';
-                            if (lat != null && lng != null) {
-                              mapUrl = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
-                            } else {
-                              mapUrl = 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(deliveryAddress)}';
-                            }
-                            final uri = Uri.parse(mapUrl);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
-                          },
-                          icon: const Icon(Icons.map_outlined, size: 14),
-                          label: Text('VIEW ON MAP', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFFF0F2),
-                            foregroundColor: AppTheme.errorColor,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
                         ),
                       ],
