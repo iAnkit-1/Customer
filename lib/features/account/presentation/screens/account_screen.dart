@@ -32,11 +32,7 @@ class _AccountScreenState extends State<AccountScreen> {
   String _email = 'Configure profile to get started';
   String _phone = '';
   String _address = 'No default address saved';
-  String _currency = 'INR';
   bool _isLoading = true;
-
-  // Exact Olive Green color from reference image
-  static const Color oliveGreen = Color(0xFF667A33);
 
   @override
   void initState() {
@@ -79,7 +75,6 @@ class _AccountScreenState extends State<AccountScreen> {
           _email = email;
           _phone = phone;
           _address = prefs.getString('user_address') ?? 'No default address saved';
-          _currency = prefs.getString('user_currency') ?? 'INR';
         });
       } else {
         setState(() {
@@ -295,7 +290,7 @@ class _AccountScreenState extends State<AccountScreen> {
         elevation: 0.5,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: oliveGreen))
+          ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor))
           : SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,8 +317,8 @@ class _AccountScreenState extends State<AccountScreen> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  Colors.white.withOpacity(0.9),
-                                  Colors.white.withOpacity(0.1),
+                                  Colors.white.withValues(alpha: 0.9),
+                                  Colors.white.withValues(alpha: 0.1),
                                 ],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
@@ -395,7 +390,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               color: Color(0xFFFFF0F3),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.person, color: oliveGreen, size: 24),
+                            child: const Icon(Icons.person, color: AppTheme.primaryColor, size: 24),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -433,7 +428,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
 
-                  // 2. Sign Up / Login Button (Olive green)
+                  // 2. Sign Up / Login Button (Pink shade)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: SizedBox(
@@ -457,7 +452,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                       Navigator.pop(context);
                                       _logout();
                                     },
-                                    child: const Text('Logout', style: TextStyle(color: oliveGreen)),
+                                    child: const Text('Logout', style: TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ),
@@ -467,7 +462,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: oliveGreen,
+                          backgroundColor: AppTheme.errorColor,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -475,7 +470,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           ),
                         ),
                         child: Text(
-                          _isLoggedIn ? 'Logout' : 'Sign Up / Login',
+                          _isLoggedIn ? 'Logout' : 'Login',
                           style: GoogleFonts.inter(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -530,61 +525,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                   ),
 
-                  // 4. fnpCash wallet tile
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade200, width: 1.0),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: ListTile(
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('You have ₹200 coins! Use it for discount on checkout.'),
-                              backgroundColor: Color(0xFFE05780),
-                            ),
-                          );
-                        },
-                        leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.black87),
-                        title: Text(
-                          'eCoins',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 14,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF2D55), // Hot Red
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'New',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(Icons.chevron_right, color: Colors.grey.shade400),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // 5. Enquiries Section
+                  // 4. Enquiries Section
                   Padding(
                     padding: const EdgeInsets.only(left: 16, top: 16, bottom: 8),
                     child: Text(
@@ -615,11 +556,6 @@ class _AccountScreenState extends State<AccountScreen> {
                               MaterialPageRoute(builder: (context) => const WholesaleScreen()),
                             );
                           },
-                        ),
-                        _buildEnquiryRow(
-                          icon: Icons.currency_rupee_rounded,
-                          title: 'Currency: $_currency',
-                          onTap: _showCurrencySheet,
                         ),
                         _buildEnquiryRow(
                           icon: Icons.celebration_outlined,
@@ -663,7 +599,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                       Navigator.pop(context);
                                       _launchWhatsAppSupport();
                                     },
-                                    child: const Text('Connect WhatsApp', style: TextStyle(color: oliveGreen)),
+                                    child: const Text('Connect WhatsApp', style: TextStyle(color: AppTheme.primaryColor)),
                                   ),
                                 ],
                               ),
@@ -692,7 +628,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                       Navigator.pop(context);
                                       _launchWhatsAppSupport();
                                     },
-                                    child: const Text('Enquire Now', style: TextStyle(color: oliveGreen)),
+                                    child: const Text('Enquire Now', style: TextStyle(color: AppTheme.primaryColor)),
                                   ),
                                 ],
                               ),
