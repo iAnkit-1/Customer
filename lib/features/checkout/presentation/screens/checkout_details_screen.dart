@@ -115,6 +115,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   bool _isLoadingLocation = false;
   bool _isLoadingAddresses = true;
   bool _showAddNewForm = false;
+  bool _isSavingAddress = false;
 
   List<SavedAddress> _savedAddresses = [];
   SavedAddress? _selectedAddress;
@@ -484,6 +485,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   }
 
   void _saveAddressAndContinue() async {
+    if (_isSavingAddress) return;
+
     if (_showAddNewForm && _formMode == AddressFormMode.initial) {
       setState(() {
         _formMode = AddressFormMode.manual;
@@ -512,124 +515,148 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
 
     // If using a saved address from list without adding/editing
     if (!_showAddNewForm && _selectedAddress != null) {
-      final cart = Provider.of<CartProvider>(context, listen: false);
+      setState(() {
+        _isSavingAddress = true;
+      });
 
-      final recipientPhone = _selectedAddress!.phone;
-      final formattedPhone = recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone';
+      try {
+        final cart = Provider.of<CartProvider>(context, listen: false);
 
-      if (_selectedAddress!.latitude != null && _selectedAddress!.longitude != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setDouble('delivery_lat', _selectedAddress!.latitude!);
-        await prefs.setDouble('delivery_lng', _selectedAddress!.longitude!);
-      }
+        final recipientPhone = _selectedAddress!.phone;
+        final formattedPhone = recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone';
 
-      cart.updateDeliveryDetails(
-        name: _selectedAddress!.name,
-        phone: formattedPhone,
-        address: _selectedAddress!.fullAddress,
-      );
+        if (_selectedAddress!.latitude != null && _selectedAddress!.longitude != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setDouble('delivery_lat', _selectedAddress!.latitude!);
+          await prefs.setDouble('delivery_lng', _selectedAddress!.longitude!);
+        }
 
-      if (!mounted) return;
+        cart.updateDeliveryDetails(
+          name: _selectedAddress!.name,
+          phone: formattedPhone,
+          address: _selectedAddress!.fullAddress,
+        );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentScreen(
-            grandTotal: cart.grandTotal,
-            itemsSubtotal: cart.itemsSubtotal,
-            addonsSubtotal: cart.addOnsSubtotal,
-            deliveryTotal: cart.deliveryTotal,
-            recipientName: _selectedAddress!.name,
-            recipientPhone: formattedPhone,
-            deliveryAddress: _selectedAddress!.fullAddress,
-            giftMessage: cart.selectedCardName != null
-                ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
-                : cart.giftMessage,
-            cartItems: cart.items,
+        if (!mounted) return;
+
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentScreen(
+              grandTotal: cart.grandTotal,
+              itemsSubtotal: cart.itemsSubtotal,
+              addonsSubtotal: cart.addOnsSubtotal,
+              deliveryTotal: cart.deliveryTotal,
+              recipientName: _selectedAddress!.name,
+              recipientPhone: formattedPhone,
+              deliveryAddress: _selectedAddress!.fullAddress,
+              giftMessage: cart.selectedCardName != null
+                  ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
+                  : cart.giftMessage,
+              cartItems: cart.items,
+            ),
           ),
-        ),
-      );
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isSavingAddress = false;
+          });
+        }
+      }
       return;
     }
 
     // Otherwise, validate the current address form
     if (_formKey.currentState!.validate()) {
-      final cart = Provider.of<CartProvider>(context, listen: false);
+      setState(() {
+        _isSavingAddress = true;
+      });
 
-      final String recipientName = _nameCtrl.text.trim();
-      final String recipientPhone = _phoneCtrl.text.trim();
+      try {
+        final cart = Provider.of<CartProvider>(context, listen: false);
 
-      final String houseNo = _houseNoCtrl.text.trim();
-      final String roadName = _roadNameCtrl.text.trim();
-      final String city = _cityCtrl.text.trim();
-      final String state = _stateCtrl.text.trim();
-      final String pincode = _pincodeCtrl.text.trim();
+        final String recipientName = _nameCtrl.text.trim();
+        final String recipientPhone = _phoneCtrl.text.trim();
 
-      final String newAddressId = _editingAddressId ?? 'ADDR_${DateTime.now().millisecondsSinceEpoch}';
+        final String houseNo = _houseNoCtrl.text.trim();
+        final String roadName = _roadNameCtrl.text.trim();
+        final String city = _cityCtrl.text.trim();
+        final String state = _stateCtrl.text.trim();
+        final String pincode = _pincodeCtrl.text.trim();
 
-      final SavedAddress newAddressObj = SavedAddress(
-        id: newAddressId,
-        name: recipientName,
-        phone: recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone',
-        houseNo: houseNo,
-        roadName: roadName,
-        city: city,
-        district: city,
-        state: state,
-        pincode: pincode,
-        type: _selectedType,
-        latitude: _latitude,
-        longitude: _longitude,
-        isDefault: true,
-      );
+        final String newAddressId = _editingAddressId ?? 'ADDR_${DateTime.now().millisecondsSinceEpoch}';
 
-      // Append or Update in local list
-      final int existingIdx = _savedAddresses.indexWhere((a) => a.id == newAddressId);
-      if (existingIdx != -1) {
-        _savedAddresses[existingIdx] = newAddressObj;
-      } else {
-        _savedAddresses.insert(0, newAddressObj);
-      }
+        final SavedAddress newAddressObj = SavedAddress(
+          id: newAddressId,
+          name: recipientName,
+          phone: recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone',
+          houseNo: houseNo,
+          roadName: roadName,
+          city: city,
+          district: city,
+          state: state,
+          pincode: pincode,
+          type: _selectedType,
+          latitude: _latitude,
+          longitude: _longitude,
+          isDefault: true,
+        );
 
-      _selectedAddress = newAddressObj;
+        // Append or Update in local list
+        final int existingIdx = _savedAddresses.indexWhere((a) => a.id == newAddressId);
+        if (existingIdx != -1) {
+          _savedAddresses[existingIdx] = newAddressObj;
+        } else {
+          _savedAddresses.insert(0, newAddressObj);
+        }
 
-      // Sync to SharedPreferences & Firestore Profile
-      await _syncAddressesToStorage(_savedAddresses);
+        _selectedAddress = newAddressObj;
 
-      final String formattedAddress = newAddressObj.fullAddress;
+        // Sync to SharedPreferences & Firestore Profile
+        await _syncAddressesToStorage(_savedAddresses);
 
-      if (_latitude != null && _longitude != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setDouble('delivery_lat', _latitude!);
-        await prefs.setDouble('delivery_lng', _longitude!);
-      }
+        final String formattedAddress = newAddressObj.fullAddress;
 
-      cart.updateDeliveryDetails(
-        name: recipientName,
-        phone: recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone',
-        address: formattedAddress,
-      );
+        if (_latitude != null && _longitude != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setDouble('delivery_lat', _latitude!);
+          await prefs.setDouble('delivery_lng', _longitude!);
+        }
 
-      if (!mounted) return;
+        cart.updateDeliveryDetails(
+          name: recipientName,
+          phone: recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone',
+          address: formattedAddress,
+        );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentScreen(
-            grandTotal: cart.grandTotal,
-            itemsSubtotal: cart.itemsSubtotal,
-            addonsSubtotal: cart.addOnsSubtotal,
-            deliveryTotal: cart.deliveryTotal,
-            recipientName: recipientName,
-            recipientPhone: recipientPhone,
-            deliveryAddress: formattedAddress,
-            giftMessage: cart.selectedCardName != null
-                ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
-                : cart.giftMessage,
-            cartItems: cart.items,
+        if (!mounted) return;
+
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentScreen(
+              grandTotal: cart.grandTotal,
+              itemsSubtotal: cart.itemsSubtotal,
+              addonsSubtotal: cart.addOnsSubtotal,
+              deliveryTotal: cart.deliveryTotal,
+              recipientName: recipientName,
+              recipientPhone: recipientPhone,
+              deliveryAddress: formattedAddress,
+              giftMessage: cart.selectedCardName != null
+                  ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
+                  : cart.giftMessage,
+              cartItems: cart.items,
+            ),
           ),
-        ),
-      );
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isSavingAddress = false;
+          });
+        }
+      }
     }
   }
 
@@ -1114,26 +1141,35 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
                                 width: double.infinity,
                                 height: 48,
                                 child: ElevatedButton(
-                                  onPressed: isEligible ? _saveAddressAndContinue : null,
+                                  onPressed: (isEligible && !_isSavingAddress) ? _saveAddressAndContinue : null,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: isEligible ? _primaryPink : Colors.grey.shade400,
+                                    backgroundColor: (isEligible && !_isSavingAddress) ? _primaryPink : Colors.grey.shade400,
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    elevation: isEligible ? 0.5 : 0,
+                                    elevation: (isEligible && !_isSavingAddress) ? 0.5 : 0,
                                   ),
-                                  child: Text(
-                                    !_showAddNewForm && _savedAddresses.isNotEmpty
-                                        ? 'DELIVER TO THIS ADDRESS'
-                                        : 'SAVE ADDRESS AND CONTINUE',
-                                    style: GoogleFonts.inter(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                      color: Colors.white,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
+                                  child: _isSavingAddress
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                          ),
+                                        )
+                                      : Text(
+                                          !_showAddNewForm && _savedAddresses.isNotEmpty
+                                              ? 'DELIVER TO THIS ADDRESS'
+                                              : 'SAVE ADDRESS AND CONTINUE',
+                                          style: GoogleFonts.inter(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            color: Colors.white,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
                                 ),
                               ),
                             ],

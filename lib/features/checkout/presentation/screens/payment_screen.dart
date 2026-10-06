@@ -778,6 +778,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Widget _buildCheckoutBillingDetailsSection() {
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+
     int totalItemsCount = 0;
     double itemsSubtotalListingVal = 0.0;
     double totalDiscountVal = 0.0;
@@ -804,8 +806,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
       }
     }
 
+    if (cartProvider.selectedCardName != null && cartProvider.selectedCardPrice > 0) {
+      itemsSubtotalListingVal += cartProvider.selectedCardPrice;
+    }
+
+    final double couponDiscount = cartProvider.couponDiscount;
+    final String? appliedCoupon = cartProvider.appliedCouponCode;
+
     final double currentDeliveryCharge = widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0.0);
-    final double calculatedGrandTotal = itemsSubtotalListingVal - totalDiscountVal + currentDeliveryCharge;
+    final double calculatedGrandTotal = (itemsSubtotalListingVal - totalDiscountVal + currentDeliveryCharge - couponDiscount).clamp(0.0, double.infinity);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -852,23 +861,45 @@ class _PaymentScreenState extends State<PaymentScreen> {
               Text('₹${itemsSubtotalListingVal.toStringAsFixed(0)}', style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 13)),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Total discount
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Total discount', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
-              Text(
-                totalDiscountVal > 0 ? '-₹${totalDiscountVal.toStringAsFixed(0)}' : '₹0',
-                style: GoogleFonts.inter(
-                  fontWeight: FontWeight.bold,
-                  color: totalDiscountVal > 0 ? const Color(0xFF2E7D32) : Colors.grey.shade700,
-                  fontSize: 13,
+          if (totalDiscountVal > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Total discount', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
+                Text(
+                  '-₹${totalDiscountVal.toStringAsFixed(0)}',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF2E7D32),
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
+          if (couponDiscount > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  appliedCoupon != null && appliedCoupon.isNotEmpty
+                      ? 'Coupon ($appliedCoupon)'
+                      : 'Coupon Discount',
+                  style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13),
+                ),
+                Text(
+                  '-₹${couponDiscount.toStringAsFixed(0)}',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF2E7D32),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
 
           // Delivery charges

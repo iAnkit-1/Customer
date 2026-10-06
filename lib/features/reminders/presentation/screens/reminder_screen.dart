@@ -233,34 +233,14 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ? _buildEmptyState()
                   : _buildRemindersList(),
             ),
-      bottomNavigationBar: _reminders.isNotEmpty
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    onPressed: _onAddReminderPressed,
-                    icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-                    label: Text(
-                      'ADD REMINDER',
-                      style: GoogleFonts.inter(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: Colors.white,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.errorColor,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      elevation: 2,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : null,
+      floatingActionButton: FloatingActionButton(
+        onPressed: _onAddReminderPressed,
+        backgroundColor: AppTheme.primaryColor,
+        elevation: 4,
+        shape: const CircleBorder(),
+        tooltip: 'Add Reminder',
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+      ),
     );
   }
 

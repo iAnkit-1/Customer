@@ -741,6 +741,8 @@ class OrderDetailsScreen extends StatelessWidget {
     // Billing Breakdown
     final double grandTotal = double.tryParse((order['grandTotal'] ?? order['grand_total'] ?? 0).toString()) ?? 0.0;
     final double deliveryCharges = double.tryParse((order['deliveryCharges'] ?? 0).toString()) ?? 0.0;
+    final String? couponCode = (order['couponCode'] ?? order['coupon_code'] ?? order['coupon'])?.toString();
+    double couponDiscount = double.tryParse((order['couponDiscount'] ?? order['coupon_discount'] ?? order['discount_amount'] ?? order['discount'] ?? 0).toString()) ?? 0.0;
     final String paymentMethod = (order['paymentMethod'] ?? 'Online / Cash').toString().toUpperCase();
 
     // Calculate subtotal and total discounts
@@ -771,6 +773,13 @@ class OrderDetailsScreen extends StatelessWidget {
             }
           }
         }
+      }
+    }
+
+    if (couponDiscount <= 0 && couponCode != null && couponCode.isNotEmpty) {
+      final double expectedTotal = calcSubtotal - calcTotalDiscount + deliveryCharges;
+      if (expectedTotal > grandTotal) {
+        couponDiscount = expectedTotal - grandTotal;
       }
     }
 
@@ -1158,6 +1167,28 @@ class OrderDetailsScreen extends StatelessWidget {
                           Text('Total Discount', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
                           Text(
                             '-₹${calcTotalDiscount.toStringAsFixed(0)}',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF2E7D32),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (couponDiscount > 0) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            couponCode != null && couponCode.toString().isNotEmpty
+                                ? 'Coupon ($couponCode)'
+                                : 'Coupon Discount',
+                            style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13),
+                          ),
+                          Text(
+                            '-₹${couponDiscount.toStringAsFixed(0)}',
                             style: GoogleFonts.inter(
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF2E7D32),
