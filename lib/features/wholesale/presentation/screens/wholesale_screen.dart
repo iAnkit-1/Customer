@@ -23,19 +23,19 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
   final List<Map<String, String>> _categories = [
     {
       'title': 'Bulk Flowers',
-      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
+      'image': 'assets/categories/flower.webp',
     },
     {
       'title': 'Garlands',
-      'image': 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?w=300&q=80',
+      'image': 'assets/categories/pooja_flower.jpg',
     },
     {
       'title': 'Decor Items',
-      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
+      'image': 'assets/categories/custom_order.webp',
     },
     {
       'title': 'Plants',
-      'image': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
+      'image': 'assets/categories/plant.webp',
     },
   ];
 

@@ -68,27 +68,27 @@ class _CakeAddonsBottomSheetState extends State<CakeAddonsBottomSheet> {
     {
       'id': 'all',
       'name': 'All ✨',
-      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20230926124759/happy-birthday-star-topper.jpg',
+      'image': 'assets/categories/cake.jpg',
     },
     {
       'id': 'cake topper',
       'name': 'Cake Toppers',
-      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20230926124759/happy-birthday-star-topper.jpg',
+      'image': 'assets/categories/cake_topper.webp',
     },
     {
       'id': 'cake accessories',
       'name': 'Accessories',
-      'image': 'https://static-assets-prod.fnp.com/images/pr/m/v20250428102631/golden-1-number-candle.jpg',
+      'image': 'assets/categories/cake_accessories.webp',
     },
     {
       'id': 'party specials',
       'name': 'Party Specials',
-      'image': 'https://www.bbassets.com/media/uploads/p/l/40196531_3-b-vishal-party-poppers-assorted-30-cm.jpg',
+      'image': 'assets/categories/party_specials.webp',
     },
     {
       'id': 'gift',
       'name': 'Gifts',
-      'image': 'https://www.oyegifts.com/cdn/shop/files/Luxury-Personalized-Birthday-Gift-Hamper-for-Men.jpg?v=1779186267&width=980',
+      'image': 'assets/categories/gift.webp',
     },
   ];
 

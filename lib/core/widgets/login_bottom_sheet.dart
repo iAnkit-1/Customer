@@ -69,14 +69,14 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
       GlobalKey<FormState>();
 
   final List<String> _gridImages = [
-    'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
-    'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
-    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
-    'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
-    'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
-    'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&q=80',
-    'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?w=150&q=80',
-    'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=150&q=80',
+    'assets/categories/flower.webp',
+    'assets/categories/hamper.webp',
+    'assets/categories/plant.webp',
+    'assets/categories/pooja_flower.jpg',
+    'assets/categories/jewellery.webp',
+    'assets/categories/cake.jpg',
+    'assets/categories/daily_flower.png',
+    'assets/categories/custom_order.webp',
   ];
 
   @override

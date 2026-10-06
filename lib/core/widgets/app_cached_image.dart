@@ -36,7 +36,15 @@ class AppCachedImage extends StatelessWidget {
       content = _buildDefaultFallback();
     } else {
       final img = imageUrl!.trim();
-      if (img.startsWith('data:image')) {
+      if (img.startsWith('assets/')) {
+        content = Image.asset(
+          img,
+          fit: fit,
+          width: width,
+          height: height,
+          errorBuilder: (context, error, stackTrace) => _buildDefaultFallback(),
+        );
+      } else if (img.startsWith('data:image')) {
         try {
           content = Image.memory(
             base64Decode(img.split(',').last),

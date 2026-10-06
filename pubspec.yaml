@@ -81,6 +81,7 @@ flutter:
     - assets/images/delivery_gif.gif
     - assets/images/whatsapp_icon.png
     - assets/images/my-orders-icon.svg
+    - assets/categories/
 
 flutter_launcher_icons:
   android: true

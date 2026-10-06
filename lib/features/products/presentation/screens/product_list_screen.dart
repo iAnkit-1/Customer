@@ -50,62 +50,62 @@ class _ProductListScreenState extends State<ProductListScreen> {
     {
       'id': 'All',
       'name': 'All Gifts',
-      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
+      'image': 'assets/categories/gift.webp',
     },
     {
       'id': 'flower',
       'name': 'Flowers',
-      'image': 'https://api.floraindia.com/upload/ZBH3UgnqXQ1777524815795.webp',
+      'image': 'assets/categories/flower.webp',
     },
     {
       'id': 'hamper',
       'name': 'Hampers',
-      'image': 'https://giftcarnation.com/cdn/shop/products/Christmas_Gift_Hamper.png?v=1731157197',
+      'image': 'assets/categories/hamper.webp',
     },
     {
       'id': 'plants',
       'name': 'Plants',
-      'image': 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjeUmerHzljyTxF861DFHHzubgBTahkKHnxybdxmEFbRoUQ1NdUG1BAzw&s=10',
+      'image': 'assets/categories/plant.webp',
     },
     {
       'id': 'cake',
       'name': 'Cakes',
-      'image': 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300&q=80',
+      'image': 'assets/categories/cake.jpg',
     },
     {
       'id': 'jewellery',
       'name': 'Floral Jewellery',
-      'image': 'https://www.crunchyfashion.com/cdn/shop/files/CFFS0074_1.jpg?v=1735063148',
+      'image': 'assets/categories/jewellery.webp',
     },
     {
       'id': 'gift',
       'name': 'Gifts',
-      'image': 'https://www.oyegifts.com/cdn/shop/files/Luxury-Personalized-Birthday-Gift-Hamper-for-Men.jpg?v=1779186267&width=980',
+      'image': 'assets/categories/gift.webp',
     },
     {
       'id': 'combo pack',
       'name': 'Combo Pack',
-      'image': 'https://api.floraindia.com/upload/d84Npr06mv1778301377059.webp',
+      'image': 'assets/categories/combo.webp',
     },
     {
       'id': 'party specials',
       'name': 'Party Specials',
-      'image': 'https://www.bbassets.com/media/uploads/p/l/40196531_3-b-vishal-party-poppers-assorted-30-cm.jpg',
+      'image': 'assets/categories/party_specials.webp',
     },
     {
       'id': 'pooja',
       'name': 'Pooja Flowers',
-      'image': 'https://m.media-amazon.com/images/I/71sAyOPIfIL._SL1500_.jpg',
+      'image': 'assets/categories/pooja_flower.jpg',
     },
     {
       'id': 'daily',
       'name': 'Daily Flowers',
-      'image': 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?w=300&q=80',
+      'image': 'assets/categories/daily_flower.png',
     },
     {
       'id': 'custom',
       'name': 'Custom Orders',
-      'image': 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=300&q=80',
+      'image': 'assets/categories/custom_order.webp',
     },
   ];
 
