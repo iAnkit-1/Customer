@@ -11,8 +11,8 @@ import 'package:flower_studio/features/products/presentation/screens/product_lis
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/account_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/favorites_screen.dart';
-import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
-import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
+import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
+import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
 import 'package:flower_studio/features/home/presentation/widgets/interactive_promo_sections.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/location_service.dart';
@@ -760,9 +760,9 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () {
         final catId = cat['id']!;
         if (catId == 'daily') {
-          DailySubscriptionSheet.show(context);
+          DailyFlowersScreen.open(context);
         } else if (catId == 'custom') {
-          CustomOrderSheet.show(context);
+          CustomOrdersScreen.open(context);
         } else {
           Navigator.of(context).push(
             MaterialPageRoute(

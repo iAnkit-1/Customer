@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flower_studio/firebase_options.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/models/favorites_provider.dart';
 import 'package:flower_studio/features/navigation/presentation/screens/splash_screen.dart';
 
 Future<void> main() async {
@@ -27,6 +28,9 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider<CartProvider>(
           create: (_) => CartProvider(),
+        ),
+        ChangeNotifierProvider<FavoritesProvider>(
+          create: (_) => FavoritesProvider(),
         ),
       ],
       child: const FlowerStudioApp(),

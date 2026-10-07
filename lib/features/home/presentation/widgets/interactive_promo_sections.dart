@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
-import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
-import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
+import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
+import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
 
 class DailyFlowersInteractiveSection extends StatefulWidget {
   const DailyFlowersInteractiveSection({super.key});
@@ -292,7 +292,7 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
             height: 48,
             child: ElevatedButton(
               onPressed: () {
-                DailySubscriptionSheet.show(context, planId: activePlan['id']);
+                DailyFlowersScreen.open(context, planId: activePlan['id']);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE65100),
@@ -513,7 +513,7 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
               children: _popularStyles.map((style) {
                 return GestureDetector(
                   onTap: () {
-                    CustomOrderSheet.show(context, category: style);
+                    CustomOrdersScreen.open(context, category: style);
                   },
                   child: Container(
                     margin: const EdgeInsets.only(right: 8),
@@ -554,7 +554,7 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
                   height: 48,
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      CustomOrderSheet.show(context);
+                      CustomOrdersScreen.open(context);
                     },
                     icon: const Icon(Icons.camera_alt_rounded, size: 18),
                     label: Text(

@@ -889,13 +889,15 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
       itemCount: widget.imageUrls.length,
       itemBuilder: (context, index) {
         final imgUrl = widget.imageUrls[index];
-        return AppCachedImage(
-          imageUrl: imgUrl,
-          fit: BoxFit.cover,
-          errorWidget: Container(
-            color: AppTheme.lightPinkBackground,
-            child: const Center(
-              child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+        return Center(
+          child: AppCachedImage(
+            imageUrl: imgUrl,
+            fit: BoxFit.contain,
+            errorWidget: Container(
+              color: AppTheme.lightPinkBackground,
+              child: const Center(
+                child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+              ),
             ),
           ),
         );

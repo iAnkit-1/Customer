@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:flower_studio/core/models/favorites_provider.dart';
 import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
@@ -25,8 +26,6 @@ class ProductCard extends StatefulWidget {
 }
 
 class _ProductCardState extends State<ProductCard> {
-  bool _isWishlisted = false;
-
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -49,7 +48,7 @@ class _ProductCardState extends State<ProductCard> {
           border: Border.all(color: AppTheme.borderColor, width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -68,48 +67,54 @@ class _ProductCardState extends State<ProductCard> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      color: AppTheme.lightPinkBackground.withOpacity(0.3),
+                      color: AppTheme.lightPinkBackground.withValues(alpha: 0.3),
                       child: _AutoImageSlider(imageUrls: product.displayImages),
                     ),
                   ),
                 ),
 
-                // Wishlist Heart Button
+                // Wishlist Heart Button (Connected to FavoritesProvider)
                 Positioned(
                   top: 6,
                   right: 6,
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _isWishlisted = !_isWishlisted;
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            _isWishlisted ? 'Added to Wishlist ❤️' : 'Removed from Wishlist',
-                            style: GoogleFonts.inter(fontSize: 12),
+                  child: Consumer<FavoritesProvider>(
+                    builder: (context, favProvider, child) {
+                      final isFav = favProvider.isFavorite(product.id);
+                      return GestureDetector(
+                        onTap: () async {
+                          final isAdded = await favProvider.toggleFavorite(product);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isAdded ? 'Added to Favorites ❤️' : 'Removed from Favorites',
+                                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                                backgroundColor: AppTheme.primaryColor,
+                                duration: const Duration(seconds: 1),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
+                            ],
                           ),
-                          backgroundColor: AppTheme.primaryColor,
-                          duration: const Duration(seconds: 1),
-                          behavior: SnackBarBehavior.floating,
+                          child: Icon(
+                            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: isFav ? AppTheme.primaryColor : Colors.grey.shade600,
+                            size: 16,
+                          ),
                         ),
                       );
                     },
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
-                        ],
-                      ),
-                      child: Icon(
-                        _isWishlisted ? Icons.favorite : Icons.favorite_border,
-                        color: _isWishlisted ? AppTheme.primaryColor : Colors.grey.shade600,
-                        size: 16,
-                      ),
-                    ),
                   ),
                 ),
 
@@ -414,9 +419,11 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
         });
       },
       itemBuilder: (context, index) {
-        return AppCachedImage(
-          imageUrl: widget.imageUrls[index],
-          fit: BoxFit.cover,
+        return Center(
+          child: AppCachedImage(
+            imageUrl: widget.imageUrls[index],
+            fit: BoxFit.contain,
+          ),
         );
       },
     );

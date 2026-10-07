@@ -27,18 +27,24 @@ class ApiService {
       if (trimmed.contains('.r2.cloudflarestorage.com')) {
         final clean = trimmed.split('?').first.replaceAll(r'\', '/');
         final filename = clean.split('/').last;
+        final folder = (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+            ? 'custom-orders'
+            : 'product-images';
         if (filename.isNotEmpty) {
-          return '$cdnBaseUrl/product-images/$filename';
+          return '$cdnBaseUrl/$folder/$filename';
         }
       }
       return trimmed;
     }
 
-    // Relative path or plain filename (e.g. "prod_17400000_abc.jpg" or "product-images/prod_17400000_abc.jpg")
+    // Relative path or plain filename (e.g. "order_17400000_abc.jpg" or "custom-orders/order_17400000_abc.jpg")
     final clean = trimmed.split('?').first.replaceAll(r'\', '/');
     final filename = clean.split('/').last;
+    final folder = (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+        ? 'custom-orders'
+        : 'product-images';
     if (filename.isNotEmpty) {
-      return '$cdnBaseUrl/product-images/$filename';
+      return '$cdnBaseUrl/$folder/$filename';
     }
 
     return trimmed;
@@ -840,6 +846,193 @@ class ApiService {
       debugPrint('[ApiService] Delete Reminder Error: $e');
       return false;
     }
+  }
+
+  // ─── Favorites / Wishlist ──────────────────────────────────────────────────
+
+  /// Fetches favorite products or favorite IDs for the current user from backend.
+  static Future<Map<String, dynamic>> fetchUserFavorites({String? phone, String? userId}) async {
+    try {
+      final queryParams = <String, String>{};
+      if (phone != null && phone.isNotEmpty) queryParams['phone'] = phone;
+      if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
+
+      final uri = Uri.parse('$baseUrl/favorites').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        final favList = data['favorites'] as List<dynamic>? ?? [];
+        final favIds = (data['favoriteIds'] as List<dynamic>? ?? []).map((e) => e.toString()).toSet();
+
+        final List<Product> products = [];
+        for (final item in favList) {
+          if (item is Map<String, dynamic>) {
+            try {
+              products.add(Product.fromMap(item));
+            } catch (_) {}
+          }
+        }
+
+        return {
+          'success': true,
+          'products': products,
+          'favoriteIds': favIds,
+        };
+      }
+      return {'success': false, 'products': <Product>[], 'favoriteIds': <String>{}};
+    } catch (e) {
+      debugPrint('[ApiService] fetchUserFavorites notice: $e');
+      return {'success': false, 'products': <Product>[], 'favoriteIds': <String>{}};
+    }
+  }
+
+  /// Toggles favorite status on backend
+  static Future<bool> toggleFavoriteApi({
+    required String productId,
+    required bool isFavorite,
+    Product? product,
+    String? phone,
+    String? userId,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl/favorites/toggle');
+      final payload = {
+        'productId': productId,
+        'isFavorite': isFavorite,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (product != null) 'product': product.toMap(),
+      };
+
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      ).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['success'] == true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('[ApiService] toggleFavoriteApi notice: $e');
+      return false;
+    }
+  }
+
+  /// Upload image to Cloudflare R2 (into custom-orders or product-images folder)
+  static Future<String?> uploadImageToR2({
+    required Uint8List bytes,
+    String? fileName,
+    String contentType = 'image/jpeg',
+    String folder = 'custom-orders',
+  }) async {
+    final presignedUri = Uri.parse('$baseUrl/products/r2-presigned-url');
+
+    try {
+      final safeName = fileName ?? 'img_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final presignedRes = await http.post(
+        presignedUri,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'fileName': safeName,
+          'contentType': contentType,
+          'folder': folder,
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      if (presignedRes.statusCode == 200) {
+        final data = json.decode(presignedRes.body);
+        final uploadUrl = data['uploadUrl']?.toString();
+        final publicUrl = data['publicUrl']?.toString();
+
+        if (uploadUrl != null && publicUrl != null) {
+          try {
+            final putRes = await http.put(
+              Uri.parse(uploadUrl),
+              headers: {'Content-Type': contentType},
+              body: bytes,
+            ).timeout(const Duration(seconds: 45));
+
+            if (putRes.statusCode == 200 || putRes.statusCode == 204) {
+              return resolveImageUrl(publicUrl);
+            }
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    // Fallback: direct upload via backend
+    try {
+      final directUri = Uri.parse('$baseUrl/products/upload-direct');
+      final directRes = await http.post(
+        directUri,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'base64': base64Encode(bytes),
+          'fileName': fileName ?? 'img_${DateTime.now().millisecondsSinceEpoch}.jpg',
+          'contentType': contentType,
+          'folder': folder,
+        }),
+      ).timeout(const Duration(seconds: 45));
+
+      if (directRes.statusCode == 200 || directRes.statusCode == 201) {
+        final data = json.decode(directRes.body);
+        final publicUrl = data['publicUrl']?.toString();
+        if (publicUrl != null) {
+          return resolveImageUrl(publicUrl);
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] uploadImageToR2 fallback error: $e');
+    }
+
+    return null;
+  }
+
+  /// Create Custom Order in Backend Firestore
+  static Future<Map<String, dynamic>?> createCustomOrder({
+    required String customerName,
+    required String customerPhone,
+    required String category,
+    required String description,
+    required double budget,
+    required DateTime requiredDate,
+    String? timeSlot,
+    String? deliveryAddress,
+    List<String> referenceImages = const [],
+  }) async {
+    final uri = Uri.parse('$baseUrl/orders/custom');
+    try {
+      final payload = {
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'phone': customerPhone,
+        'category': category,
+        'description': description,
+        'budget': budget,
+        'requiredDate': requiredDate.toIso8601String(),
+        'timeSlot': timeSlot ?? '',
+        'deliveryAddress': deliveryAddress ?? '',
+        'referenceImages': referenceImages,
+        'referenceImageUrl': referenceImages.isNotEmpty ? referenceImages.first : '',
+      };
+
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] createCustomOrder error: $e');
+    }
+    return null;
   }
 }
 

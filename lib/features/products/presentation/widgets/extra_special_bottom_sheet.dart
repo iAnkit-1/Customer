@@ -946,13 +946,15 @@ class _AutoImageSliderState extends State<_AutoImageSlider> {
         _currentPage = index;
       },
       itemBuilder: (context, index) {
-        return AppCachedImage(
-          imageUrl: widget.imageUrls[index],
-          fit: BoxFit.cover,
-          errorWidget: Container(
-            color: AppTheme.lightPinkBackground,
-            child: const Center(
-              child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+        return Center(
+          child: AppCachedImage(
+            imageUrl: widget.imageUrls[index],
+            fit: BoxFit.contain,
+            errorWidget: Container(
+              color: AppTheme.lightPinkBackground,
+              child: const Center(
+                child: Icon(Icons.local_florist, color: AppTheme.primaryColor, size: 28),
+              ),
             ),
           ),
         );

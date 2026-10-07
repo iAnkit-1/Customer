@@ -343,11 +343,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 child: Container(
                                   width: double.infinity,
                                   height: imageHeight,
+                                  alignment: Alignment.center,
                                   color: Colors.white,
                                   child: AppCachedImage(
                                     imageUrl: displayImages[index],
                                     fit: BoxFit.contain,
-                                    width: double.infinity,
                                     height: imageHeight,
                                     errorWidget: Container(
                                       color: Colors.grey.shade100,

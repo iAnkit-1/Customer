@@ -8,8 +8,8 @@ import 'package:flower_studio/features/products/presentation/widgets/product_car
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
-import 'package:flower_studio/features/home/presentation/widgets/daily_subscription_sheet.dart';
-import 'package:flower_studio/features/home/presentation/widgets/custom_order_sheet.dart';
+import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
+import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
 import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
@@ -640,9 +640,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
     return GestureDetector(
       onTap: () {
         if (catId == 'daily') {
-          DailySubscriptionSheet.show(context);
+          DailyFlowersScreen.open(context);
         } else if (catId == 'custom') {
-          CustomOrderSheet.show(context);
+          CustomOrdersScreen.open(context);
         } else {
           setState(() {
             _selectedCategory = catId;
