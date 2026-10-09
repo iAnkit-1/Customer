@@ -19,7 +19,9 @@ void openRazorpayWebCheckout({
   options.setProperty('currency'.toJS, 'INR'.toJS);
   options.setProperty('name'.toJS, 'Flower Studio'.toJS);
   options.setProperty('description'.toJS, 'Luxurious Blooms Payment Receipt $orderId'.toJS);
-  options.setProperty('order_id'.toJS, razorpayOrderId.toJS);
+  if (razorpayOrderId.isNotEmpty && razorpayOrderId.startsWith('order_') && !razorpayOrderId.contains('sim_')) {
+    options.setProperty('order_id'.toJS, razorpayOrderId.toJS);
+  }
 
   final prefill = JSObject();
   prefill.setProperty('contact'.toJS, recipientPhone.toJS);

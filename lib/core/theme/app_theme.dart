@@ -12,6 +12,7 @@ class AppTheme {
   static const Color cardColor = Colors.white; // Floating Card White
   static const Color textPrimary = Color(0xFF1A1A1A); // Dark Neutral Text
   static const Color textSecondary = Color(0xFF666666); // Slate Muted Text
+  static const Color textHint = Color(0xFF9E9E9E); // Muted Hint Text
   static const Color borderColor = Color(0xFFF1F1F1); // Soft Border Outline
   static const Color successColor = Color(0xFF4CAF50); // Bright Green
   static const Color offerColor = Color(0xFFD90429); // Brand Dark Pink #D90429

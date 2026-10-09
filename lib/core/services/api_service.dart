@@ -27,9 +27,11 @@ class ApiService {
       if (trimmed.contains('.r2.cloudflarestorage.com')) {
         final clean = trimmed.split('?').first.replaceAll(r'\', '/');
         final filename = clean.split('/').last;
-        final folder = (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
-            ? 'custom-orders'
-            : 'product-images';
+        final folder = (clean.contains('subscription-plans') || clean.contains('subscription_plans'))
+            ? 'subscription-plans'
+            : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+                ? 'custom-orders'
+                : 'product-images';
         if (filename.isNotEmpty) {
           return '$cdnBaseUrl/$folder/$filename';
         }
@@ -40,9 +42,11 @@ class ApiService {
     // Relative path or plain filename (e.g. "order_17400000_abc.jpg" or "custom-orders/order_17400000_abc.jpg")
     final clean = trimmed.split('?').first.replaceAll(r'\', '/');
     final filename = clean.split('/').last;
-    final folder = (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
-        ? 'custom-orders'
-        : 'product-images';
+    final folder = (clean.contains('subscription-plans') || clean.contains('subscription_plans'))
+        ? 'subscription-plans'
+        : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+            ? 'custom-orders'
+            : 'product-images';
     if (filename.isNotEmpty) {
       return '$cdnBaseUrl/$folder/$filename';
     }
@@ -1033,6 +1037,121 @@ class ApiService {
       debugPrint('[ApiService] createCustomOrder error: $e');
     }
     return null;
+  }
+
+  /// Fetch All Active Daily Flower Subscription Plans
+  static Future<List<Map<String, dynamic>>> fetchSubscriptionPlans() async {
+    final uri = Uri.parse('$baseUrl/subscriptions/plans');
+    try {
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true && data['plans'] is List) {
+          return List<Map<String, dynamic>>.from(data['plans']);
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchSubscriptionPlans error: $e');
+    }
+    return [];
+  }
+
+  /// Create Razorpay Order for Subscription (Online Payment Only)
+  static Future<Map<String, dynamic>?> createSubscriptionOrder({
+    required String planId,
+    required String customerName,
+    required String customerPhone,
+    required String customerEmail,
+    required String deliveryAddress,
+    required DateTime startDate,
+    required String deliverySlot,
+    String? preferredVariety,
+    String? specialInstructions,
+  }) async {
+    final uri = Uri.parse('$baseUrl/subscriptions/create-order');
+    try {
+      final payload = {
+        'planId': planId,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'customerEmail': customerEmail,
+        'deliveryAddress': deliveryAddress,
+        'startDate': startDate.toIso8601String(),
+        'deliverySlot': deliverySlot,
+        if (preferredVariety != null && preferredVariety.isNotEmpty) 'preferredVariety': preferredVariety,
+        if (specialInstructions != null && specialInstructions.isNotEmpty) 'specialInstructions': specialInstructions,
+      };
+
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] createSubscriptionOrder error: $e');
+    }
+    return null;
+  }
+
+  /// Verify Razorpay Payment for Subscription
+  static Future<Map<String, dynamic>?> verifySubscriptionPayment({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    required String subscriptionId,
+  }) async {
+    final uri = Uri.parse('$baseUrl/subscriptions/verify');
+    try {
+      final payload = {
+        'razorpay_order_id': razorpayOrderId,
+        'razorpay_payment_id': razorpayPaymentId,
+        'razorpay_signature': razorpaySignature,
+        'subscriptionId': subscriptionId,
+      };
+
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] verifySubscriptionPayment error: $e');
+    }
+    return null;
+  }
+
+  /// Fetch All Bought Subscriptions for Customer
+  static Future<List<Map<String, dynamic>>> fetchMySubscriptions({
+    String? userId,
+    String? userPhone,
+  }) async {
+    final queryParams = <String, String>{};
+    if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
+    if (userPhone != null && userPhone.isNotEmpty) queryParams['userPhone'] = userPhone;
+
+    final uri = Uri.parse('$baseUrl/subscriptions/my-subscriptions').replace(
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+    );
+    try {
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true && data['subscriptions'] is List) {
+          return List<Map<String, dynamic>>.from(data['subscriptions']);
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchMySubscriptions error: $e');
+    }
+    return [];
   }
 }
 

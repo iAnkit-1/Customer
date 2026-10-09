@@ -12,6 +12,7 @@ import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
+import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
 String _extractItemImage(Map<String, dynamic> itemMap) {
@@ -48,6 +49,10 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   List<Map<String, dynamic>> _orders = [];
   String? _errorMessage;
 
+  int _selectedTab = 0; // 0 = Orders, 1 = Subscriptions
+  List<Map<String, dynamic>> _subscriptions = [];
+  bool _isLoadingSubscriptions = false;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +80,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         setState(() {
           _isLoggedIn = false;
           _isLoading = false;
+          _isLoadingSubscriptions = false;
         });
       }
       return;
@@ -86,10 +92,33 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (_cachedOrders == null) {
           _isLoading = true;
         }
+        _isLoadingSubscriptions = true;
       });
     }
 
-    await _loadOrders(userId: user?.uid, userPhone: phone);
+    await Future.wait([
+      _loadOrders(userId: user?.uid, userPhone: phone),
+      _loadSubscriptions(userId: user?.uid, userPhone: phone),
+    ]);
+  }
+
+  Future<void> _loadSubscriptions({String? userId, String? userPhone}) async {
+    try {
+      final subs = await ApiService.fetchMySubscriptions(userId: userId, userPhone: userPhone);
+      if (mounted) {
+        setState(() {
+          _subscriptions = subs;
+          _isLoadingSubscriptions = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading subscriptions in MyOrdersScreen: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingSubscriptions = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadOrders({String? userId, String? userPhone}) async {
@@ -286,6 +315,584 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     );
   }
 
+  Widget _buildEmptySubscriptionsState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFF0F2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.calendar_month_rounded,
+                size: 72,
+                color: AppTheme.errorColor,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'No Subscriptions Yet',
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Get fresh sacred puja flowers and premium florals delivered directly to your doorstep every morning or evening!',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: Colors.grey.shade600,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 28),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const DailyFlowersScreen(),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.errorColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                elevation: 0.5,
+              ),
+              child: Text(
+                'EXPLORE SUBSCRIPTIONS',
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  fontSize: 13,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabBar() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedTab = 0;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: _selectedTab == 0 ? AppTheme.errorColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 16,
+                      color: _selectedTab == 0 ? Colors.white : Colors.grey.shade700,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _orders.isNotEmpty ? 'Orders (${_orders.length})' : 'Orders',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedTab == 0 ? Colors.white : Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedTab = 1;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: _selectedTab == 1 ? AppTheme.errorColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.repeat_rounded,
+                      size: 16,
+                      color: _selectedTab == 1 ? Colors.white : Colors.grey.shade700,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _subscriptions.isNotEmpty ? 'Subscriptions (${_subscriptions.length})' : 'Subscriptions',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedTab == 1 ? Colors.white : Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionCard(Map<String, dynamic> sub) {
+    final String subId = sub['subscriptionId'] ?? sub['id'] ?? 'SUB-PLAN';
+    final String planTitle = sub['planTitle'] ?? sub['title'] ?? 'Daily Flower Subscription';
+    final String status = (sub['status'] ?? 'ACTIVE').toString().toUpperCase();
+    final String duration = sub['duration'] ?? (sub['daysCount'] != null ? '${sub['daysCount']} Days' : 'Daily');
+    final String timeSlot = sub['deliveryTimeSlot'] ?? sub['timeSlot'] ?? 'Morning (6:00 AM – 8:00 AM)';
+    final String startDate = sub['startDate'] ?? '';
+    final String endDate = sub['endDate'] ?? '';
+    final String varietyName = sub['flowerVariety'] is Map ? (sub['flowerVariety']['name'] ?? '') : (sub['flowerVariety']?.toString() ?? '');
+    final double amount = double.tryParse((sub['amount'] ?? sub['salePrice'] ?? sub['price'] ?? 0).toString()) ?? 0.0;
+    final String paymentStatus = (sub['paymentStatus'] ?? 'PAID').toString().toUpperCase();
+    final String address = sub['deliveryAddress'] is Map
+        ? [
+            sub['deliveryAddress']['addressLine1'] ?? sub['deliveryAddress']['address'],
+            sub['deliveryAddress']['city'],
+            sub['deliveryAddress']['pincode']
+          ].where((e) => e != null && e.toString().trim().isNotEmpty).join(', ')
+        : (sub['deliveryAddress']?.toString() ?? '');
+
+    final String thumbnail = sub['planThumbnail'] ?? sub['thumbnailUrl'] ?? sub['thumbnail'] ?? '';
+
+    Color statusBgColor = const Color(0xFFE8F5E9);
+    Color statusTextColor = const Color(0xFF2E7D32);
+    if (status == 'EXPIRED' || status == 'CANCELLED') {
+      statusBgColor = const Color(0xFFFFEBEE);
+      statusTextColor = const Color(0xFFC62828);
+    } else if (status == 'PENDING' || status == 'PAUSED') {
+      statusBgColor = const Color(0xFFFFF8E1);
+      statusTextColor = const Color(0xFFF57F17);
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFEEEEEE), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: Sub ID & Status Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF0F2),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.repeat_rounded, size: 16, color: AppTheme.errorColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      subId,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppTheme.errorColor,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: statusBgColor,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    status,
+                    style: GoogleFonts.inter(
+                      color: statusTextColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: thumbnail.isNotEmpty
+                          ? AppCachedImage(
+                              imageUrl: thumbnail,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              errorWidget: Container(
+                                width: 72,
+                                height: 72,
+                                color: Colors.grey.shade100,
+                                child: const Icon(Icons.local_florist, color: AppTheme.errorColor),
+                              ),
+                            )
+                          : Container(
+                              width: 72,
+                              height: 72,
+                              color: const Color(0xFFFFF0F2),
+                              child: const Icon(Icons.local_florist, color: AppTheme.errorColor, size: 30),
+                            ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            planTitle,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: Colors.black87,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          if (varietyName.isNotEmpty) ...[
+                            Text(
+                              'Variety: $varietyName',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                          ],
+                          Text(
+                            'Duration: $duration • ₹${amount.toStringAsFixed(0)} ($paymentStatus)',
+                            style: GoogleFonts.inter(
+                              fontSize: 11.5,
+                              color: AppTheme.errorColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: Color(0xFFF1F1F1)),
+                const SizedBox(height: 10),
+                // Time Slot & Start Date Info
+                Row(
+                  children: [
+                    const Icon(Icons.access_time_rounded, size: 14, color: Colors.grey),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        timeSlot,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                if (startDate.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.grey),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Starts: $startDate${endDate.isNotEmpty ? " • Ends: $endDate" : ""}',
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (address.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.location_on_outlined, size: 14, color: Colors.grey),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          address,
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade600,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrdersTab() {
+    if (_orders.isEmpty) {
+      return _buildEmptyState();
+    }
+    return RefreshIndicator(
+      onRefresh: _checkAuthAndLoad,
+      color: AppTheme.errorColor,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 115),
+        itemCount: _orders.length,
+        itemBuilder: (context, index) {
+          final order = _orders[index];
+          final String orderId = order['orderId'] ?? order['id'] ?? 'FS-ORDER';
+          final items = order['items'] as List<dynamic>? ?? [];
+          final String orderStatus = (order['orderStatus'] ?? order['status'] ?? 'PLACED').toString();
+          final int totalItems = _calculateTotalItems(items);
+
+          // First Item Details
+          String firstItemImage = '';
+          String firstItemTitle = 'Order Item';
+          if (items.isNotEmpty && items.first is Map<String, dynamic>) {
+            final firstItem = items.first as Map<String, dynamic>;
+            firstItemImage = _extractItemImage(firstItem);
+            firstItemTitle = (firstItem['productTitle'] ?? firstItem['product_title'] ?? firstItem['productName'] ?? firstItem['name'] ?? 'Order Item').toString();
+          }
+
+          return GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => OrderDetailsScreen(order: order),
+                ),
+              );
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFEEEEEE), width: 1.0),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  )
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top: Order ID
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFF0F2),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Order ID: $orderId',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: AppTheme.errorColor,
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.errorColor),
+                      ],
+                    ),
+                  ),
+
+                  // Order Details Row
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        // First item image
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: AppCachedImage(
+                            imageUrl: firstItemImage,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            errorWidget: Container(
+                              width: 72,
+                              height: 72,
+                              color: Colors.grey.shade100,
+                              child: const Icon(Icons.card_giftcard, color: AppTheme.errorColor),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        // Info Column
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Order Status Title
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: _getStatusColor(orderStatus).withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      orderStatus.toUpperCase(),
+                                      style: GoogleFonts.inter(
+                                        color: _getStatusColor(orderStatus),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                firstItemTitle,
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Colors.black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              // Total items in small font
+                              Text(
+                                '$totalItems ${totalItems == 1 ? "Item" : "Items"} • ₹${(double.tryParse((order['grandTotal'] ?? order['grand_total'] ?? 0).toString()) ?? 0.0).toStringAsFixed(0)}',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionsTab() {
+    if (_isLoadingSubscriptions && _subscriptions.isEmpty) {
+      return const _OrderShimmerLoader();
+    }
+    if (_subscriptions.isEmpty) {
+      return _buildEmptySubscriptionsState();
+    }
+    return RefreshIndicator(
+      onRefresh: _checkAuthAndLoad,
+      color: AppTheme.errorColor,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 115),
+        itemCount: _subscriptions.length,
+        itemBuilder: (context, index) {
+          final sub = _subscriptions[index];
+          return _buildSubscriptionCard(sub);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartProvider = Provider.of<CartProvider>(context);
@@ -324,165 +931,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       ),
       body: !_isLoggedIn
           ? _buildNotLoggedInState()
-          : _isLoading
-              ? const _OrderShimmerLoader()
-              : _errorMessage != null
-                  ? Center(child: Text('Error: $_errorMessage', style: const TextStyle(color: AppTheme.errorColor)))
-                  : _orders.isEmpty
-                      ? _buildEmptyState()
-                      : RefreshIndicator(
-                          onRefresh: _checkAuthAndLoad,
-                          color: AppTheme.errorColor,
-                          child: ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 115),
-                            itemCount: _orders.length,
-                            itemBuilder: (context, index) {
-                          final order = _orders[index];
-                          final String orderId = order['orderId'] ?? order['id'] ?? 'FS-ORDER';
-                          final items = order['items'] as List<dynamic>? ?? [];
-                          final String orderStatus = (order['orderStatus'] ?? order['status'] ?? 'PLACED').toString();
-                          final int totalItems = _calculateTotalItems(items);
-
-                          // First Item Details
-                          String firstItemImage = '';
-                          String firstItemTitle = 'Order Item';
-                          if (items.isNotEmpty && items.first is Map<String, dynamic>) {
-                            final firstItem = items.first as Map<String, dynamic>;
-                            firstItemImage = _extractItemImage(firstItem);
-                            firstItemTitle = (firstItem['productTitle'] ?? firstItem['product_title'] ?? firstItem['productName'] ?? firstItem['name'] ?? 'Order Item').toString();
-                          }
-
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => OrderDetailsScreen(order: order),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 14),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFFEEEEEE), width: 1.0),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.02),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 3),
-                                  )
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Top: Order ID
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFFF0F2),
-                                      borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          'Order ID: $orderId',
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: AppTheme.errorColor,
-                                          ),
-                                        ),
-                                        const Icon(Icons.arrow_forward_ios, size: 12, color: AppTheme.errorColor),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Order Details Row (Image + Title/Status + Small Total Items)
-                                  Padding(
-                                    padding: const EdgeInsets.all(14),
-                                    child: Row(
-                                      children: [
-                                        // First item image
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(10),
-                                          child: AppCachedImage(
-                                            imageUrl: firstItemImage,
-                                            width: 72,
-                                            height: 72,
-                                            fit: BoxFit.cover,
-                                            errorWidget: Container(
-                                              width: 72,
-                                              height: 72,
-                                              color: Colors.grey.shade100,
-                                              child: const Icon(Icons.card_giftcard, color: AppTheme.errorColor),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 14),
-                                        // Info Column
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              // Order Status Title
-                                              Row(
-                                                children: [
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                                    decoration: BoxDecoration(
-                                                      color: _getStatusColor(orderStatus).withValues(alpha: 0.12),
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    child: Text(
-                                                      orderStatus.toUpperCase(),
-                                                      style: GoogleFonts.inter(
-                                                        color: _getStatusColor(orderStatus),
-                                                        fontWeight: FontWeight.bold,
-                                                        fontSize: 11,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 6),
-                                              Text(
-                                                firstItemTitle,
-                                                style: GoogleFonts.inter(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 13,
-                                                  color: Colors.black87,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              const SizedBox(height: 4),
-                                              // Total items in small font
-                                              Text(
-                                                '$totalItems ${totalItems == 1 ? "Item" : "Items"} • ₹${(double.tryParse((order['grandTotal'] ?? order['grand_total'] ?? 0).toString()) ?? 0.0).toStringAsFixed(0)}',
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 11,
-                                                  color: Colors.grey.shade600,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+          : Column(
+              children: [
+                _buildTabBar(),
+                Expanded(
+                  child: _isLoading && _orders.isEmpty && _subscriptions.isEmpty
+                      ? const _OrderShimmerLoader()
+                      : _errorMessage != null && _orders.isEmpty && _subscriptions.isEmpty
+                          ? Center(child: Text('Error: $_errorMessage', style: const TextStyle(color: AppTheme.errorColor)))
+                          : _selectedTab == 0
+                              ? _buildOrdersTab()
+                              : _buildSubscriptionsTab(),
+                ),
+              ],
+            ),
     );
   }
 }
