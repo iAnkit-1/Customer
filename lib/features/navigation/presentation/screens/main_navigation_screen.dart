@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/services/app_update_service.dart';
 import 'package:flower_studio/features/home/presentation/screens/home_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 import 'package:flower_studio/features/reminders/presentation/screens/reminder_screen.dart';
@@ -26,6 +27,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _isBottomNavVisible = true;
+
+    // Check for app updates silently on app startup
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateService.checkForAppUpdate(context: context);
+      }
+    });
   }
 
   void _onTabTapped(int index) {

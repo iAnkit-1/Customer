@@ -198,7 +198,7 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
 ${_specialNotesController.text.trim().isNotEmpty ? '📝 *Special Notes:* ${_specialNotesController.text.trim()}\n' : ''}━━━━━━━━━━━━━━━━━━━━
 _Initiated via Flower Studio App - Tricity Express Delivery_''';
 
-    final whatsappUrl = Uri.parse('https://wa.me/919876543210?text=${Uri.encodeComponent(msg)}');
+    final whatsappUrl = Uri.parse('https://wa.me/919335401435?text=${Uri.encodeComponent(msg)}');
 
     try {
       if (await canLaunchUrl(whatsappUrl)) {

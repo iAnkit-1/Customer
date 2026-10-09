@@ -1197,20 +1197,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         'Flower ',
-                        style: GoogleFonts.playfairDisplay(
+                        style: GoogleFonts.cinzel(
                           color: AppTheme.primaryColor,
                           fontSize: 18.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
                         ),
                       ),
                       Text(
                         'Studio',
-                        style: GoogleFonts.playfairDisplay(
+                        style: GoogleFonts.cinzel(
                           color: const Color(0xFF2E7D32),
                           fontSize: 18.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
                         ),
                       ),
                     ],

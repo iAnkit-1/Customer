@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/services/app_update_service.dart';
 import 'package:flower_studio/features/account/presentation/screens/delete_account_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -16,6 +17,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const Color dangerRed = Color(0xFFE53935);
 
   bool _notificationsEnabled = true;
+  String _appVersion = 'Loading...';
+  bool _isCheckingUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final info = await AppUpdateService.getPackageInfo();
+    if (info != null && mounted) {
+      setState(() {
+        _appVersion = 'v${info.version} (Build ${info.buildNumber})';
+      });
+    }
+  }
+
+  Future<void> _handleManualUpdateCheck() async {
+    setState(() => _isCheckingUpdate = true);
+    await AppUpdateService.checkForAppUpdate(context: context, isManual: true);
+    if (mounted) {
+      setState(() => _isCheckingUpdate = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,47 +185,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 12),
 
             Container(
-              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: Colors.grey.shade200),
               ),
-              child: Row(
+              child: Column(
                 children: [
-                  const Icon(Icons.phone_android_rounded, color: oliveGreen, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       children: [
-                        Text(
-                          'Flower Studio Application',
-                          style: GoogleFonts.inter(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
+                        const Icon(Icons.phone_android_rounded, color: oliveGreen, size: 22),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Flower Studio App',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                _appVersion,
+                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          'Version 1.0.0 (Build 1)',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: oliveGreen.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'Latest',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: oliveGreen,
-                        fontWeight: FontWeight.bold,
+                  const Divider(height: 1),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _isCheckingUpdate ? null : _handleManualUpdateCheck,
+                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.sync_rounded,
+                              color: _isCheckingUpdate ? Colors.grey : oliveGreen,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _isCheckingUpdate ? 'Checking for updates...' : 'Check for Updates',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _isCheckingUpdate ? Colors.grey : const Color(0xFF1E1E1E),
+                                ),
+                              ),
+                            ),
+                            if (_isCheckingUpdate)
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(oliveGreen),
+                                ),
+                              )
+                            else
+                              const Icon(Icons.chevron_right, color: Colors.black38, size: 20),
+                          ],
+                        ),
                       ),
                     ),
                   ),
