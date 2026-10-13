@@ -226,13 +226,14 @@ class ApiService {
     return null;
   }
 
-  /// Update user profile & addresses via Backend API
+  /// Update user profile, addresses & reminders via Backend API
   static Future<bool> updateUserProfile({
     String? phoneNumber,
     String? userId,
     String? fullName,
     String? email,
     List<Map<String, dynamic>>? addresses,
+    List<Map<String, dynamic>>? reminders,
   }) async {
     final url = Uri.parse('$baseUrl/auth/profile');
     try {
@@ -242,6 +243,7 @@ class ApiService {
         if (fullName != null) 'fullName': fullName,
         if (email != null) 'email': email,
         if (addresses != null) 'addresses': addresses,
+        if (reminders != null) 'reminders': reminders,
       };
 
       final response = await http.put(
@@ -847,6 +849,33 @@ class ApiService {
       return false;
     } catch (e) {
       debugPrint('[ApiService] Delete Reminder Error: $e');
+      return false;
+    }
+  }
+
+  /// Batch Sync Reminders Array for Authenticated User
+  static Future<bool> syncReminders(List<Map<String, dynamic>> reminders, {String? phone, String? userId}) async {
+    try {
+      final url = Uri.parse('$baseUrl/reminders');
+      final payload = {
+        'reminders': reminders,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+      };
+
+      final response = await http.put(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(payload),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['success'] == true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('[ApiService] Sync Reminders Error: $e');
       return false;
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -19,14 +20,34 @@ class ReminderScreen extends StatefulWidget {
 class _ReminderScreenState extends State<ReminderScreen> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _reminders = [];
+  StreamSubscription<User?>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((User? user) {
+      if (user == null) {
+        if (mounted) {
+          setState(() {
+            _reminders = [];
+            _isLoading = false;
+          });
+        }
+      } else {
+        _loadUserReminders();
+      }
+    });
     _loadUserReminders();
   }
 
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> _loadUserReminders() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
     });
@@ -34,10 +55,13 @@ class _ReminderScreenState extends State<ReminderScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       final prefs = await SharedPreferences.getInstance();
+      final bool isLoggedIn = prefs.getBool('is_logged_in') ?? false;
       final String phone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
       final String userId = user?.uid ?? '';
 
-      if (phone.isEmpty && userId.isEmpty) {
+      // User must be authenticated to view reminders; clear reminders for unauthenticated sessions
+      if ((user == null && !isLoggedIn) || (phone.isEmpty && userId.isEmpty)) {
+        if (!mounted) return;
         setState(() {
           _reminders = [];
           _isLoading = false;
@@ -45,8 +69,34 @@ class _ReminderScreenState extends State<ReminderScreen> {
         return;
       }
 
-      final list = await ApiService.fetchUserReminders(phone: phone, userId: userId);
+      // Fetch user's reminders array from backend
+      List<Map<String, dynamic>> list = await ApiService.fetchUserReminders(phone: phone, userId: userId);
+
+      // Fallback check against user profile's reminders array
+      if (list.isEmpty && phone.isNotEmpty) {
+        try {
+          final profile = await ApiService.getUserProfile(phone);
+          if (profile != null && profile['reminders'] is List) {
+            final rawReminders = profile['reminders'] as List<dynamic>;
+            list = rawReminders
+                .whereType<Map<String, dynamic>>()
+                .map((r) => Map<String, dynamic>.from(r))
+                .toList();
+          }
+        } catch (_) {}
+      }
+
       if (!mounted) return;
+
+      // Re-check auth state hasn't changed before updating UI
+      final currentAuthUser = FirebaseAuth.instance.currentUser;
+      if (currentAuthUser == null && !isLoggedIn) {
+        setState(() {
+          _reminders = [];
+          _isLoading = false;
+        });
+        return;
+      }
 
       setState(() {
         _reminders = list;
@@ -144,8 +194,11 @@ class _ReminderScreenState extends State<ReminderScreen> {
     if (confirmed == true) {
       final user = FirebaseAuth.instance.currentUser;
       final prefs = await SharedPreferences.getInstance();
+      final bool isLoggedIn = prefs.getBool('is_logged_in') ?? false;
       final String phone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
       final String userId = user?.uid ?? '';
+
+      if ((user == null && !isLoggedIn) || (phone.isEmpty && userId.isEmpty)) return;
 
       final success = await ApiService.deleteReminder(reminderId, phone: phone, userId: userId);
       if (success) {
@@ -561,8 +614,24 @@ class _AddReminderBottomSheetState extends State<_AddReminderBottomSheet> {
 
     final user = FirebaseAuth.instance.currentUser;
     final prefs = await SharedPreferences.getInstance();
+    final bool isLoggedIn = prefs.getBool('is_logged_in') ?? false;
     final String phone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
     final String userId = user?.uid ?? '';
+
+    if ((user == null && !isLoggedIn) || (phone.isEmpty && userId.isEmpty)) {
+      setState(() {
+        _isSaving = false;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please log in to save your reminders.', style: GoogleFonts.inter()),
+          backgroundColor: AppTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     final res = await ApiService.createReminder(
       note: note,
