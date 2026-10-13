@@ -16,7 +16,14 @@ import 'package:flower_studio/features/home/presentation/screens/daily_flowers_s
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 
 String _extractItemImage(Map<String, dynamic> itemMap) {
-  final img = itemMap['productImage'] ??
+  final Map<String, dynamic> prodMap = (itemMap['product'] is Map<String, dynamic>)
+      ? itemMap['product'] as Map<String, dynamic>
+      : (itemMap['product'] is Map ? Map<String, dynamic>.from(itemMap['product'] as Map) : itemMap);
+  final img = prodMap['productImage'] ??
+      prodMap['imageUrl'] ??
+      prodMap['product_image'] ??
+      prodMap['image'] ??
+      itemMap['productImage'] ??
       itemMap['imageUrl'] ??
       itemMap['product_image'] ??
       itemMap['image'] ??
@@ -24,7 +31,7 @@ String _extractItemImage(Map<String, dynamic> itemMap) {
   if (img != null && img.toString().trim().isNotEmpty) {
     return img.toString().trim();
   }
-  final images = itemMap['images'];
+  final images = prodMap['images'] ?? itemMap['images'];
   if (images is List && images.isNotEmpty) {
     final first = images.first;
     if (first != null && first.toString().trim().isNotEmpty) {
@@ -1207,34 +1214,66 @@ class OrderDetailsScreen extends StatelessWidget {
     double couponDiscount = double.tryParse((order['couponDiscount'] ?? order['coupon_discount'] ?? order['discount_amount'] ?? order['discount'] ?? 0).toString()) ?? 0.0;
     final String paymentMethod = (order['paymentMethod'] ?? 'Online / Cash').toString().toUpperCase();
 
+    // Build flattened list of all ordered items including add-ons as individual main items
+    final List<Map<String, dynamic>> allDisplayItems = [];
+
+    for (var rawItem in rawItems) {
+      if (rawItem is Map<String, dynamic>) {
+        allDisplayItems.add({
+          'isAddOn': false,
+          'itemMap': rawItem,
+          'productId': (rawItem['productId'] ?? rawItem['product_id'] ?? rawItem['id'] ?? '').toString(),
+          'productTitle': (rawItem['productTitle'] ?? rawItem['product_title'] ?? rawItem['productName'] ?? 'Product Item').toString(),
+          'imageUrl': _extractItemImage(rawItem),
+          'quantity': int.tryParse((rawItem['quantity'] ?? 1).toString()) ?? 1,
+          'orderPrice': double.tryParse((rawItem['orderPrice'] ?? rawItem['price'] ?? 0).toString()) ?? 0.0,
+          'listingPrice': double.tryParse((rawItem['listingPrice'] ?? rawItem['mrp'] ?? rawItem['orderPrice'] ?? 0).toString()) ?? (double.tryParse((rawItem['orderPrice'] ?? rawItem['price'] ?? 0).toString()) ?? 0.0),
+        });
+
+        // Add-ons unpacked as individual main items
+        final addOns = rawItem['addons'] as List<dynamic>? ?? [];
+        for (var addOn in addOns) {
+          if (addOn is Map) {
+            final Map<String, dynamic> addOnMap = Map<String, dynamic>.from(addOn);
+            final Map<String, dynamic> prodMap = (addOnMap['product'] is Map)
+                ? Map<String, dynamic>.from(addOnMap['product'] as Map)
+                : addOnMap;
+
+            final String addOnId = (prodMap['id'] ?? prodMap['productId'] ?? addOnMap['productId'] ?? addOnMap['id'] ?? '').toString();
+            final String addOnTitle = (prodMap['title'] ?? prodMap['productTitle'] ?? prodMap['productName'] ?? addOnMap['productTitle'] ?? 'Add-on Item').toString();
+            final int addOnQty = int.tryParse((addOnMap['quantity'] ?? 1).toString()) ?? 1;
+            final double addOnOrderPrice = double.tryParse((prodMap['price'] ?? prodMap['salePrice'] ?? prodMap['orderPrice'] ?? addOnMap['orderPrice'] ?? addOnMap['price'] ?? 0).toString()) ?? 0.0;
+            final double addOnListingPrice = double.tryParse((prodMap['listingPrice'] ?? prodMap['mrp'] ?? addOnMap['listingPrice'] ?? addOnMap['mrp'] ?? addOnOrderPrice).toString()) ?? addOnOrderPrice;
+            final String addOnImg = _extractItemImage(prodMap.isNotEmpty ? prodMap : addOnMap);
+
+            allDisplayItems.add({
+              'isAddOn': true,
+              'itemMap': prodMap.isNotEmpty ? prodMap : addOnMap,
+              'productId': addOnId,
+              'productTitle': addOnTitle,
+              'imageUrl': addOnImg,
+              'quantity': addOnQty,
+              'orderPrice': addOnOrderPrice,
+              'listingPrice': addOnListingPrice,
+              'parentTitle': (rawItem['productTitle'] ?? rawItem['productName'] ?? '').toString(),
+            });
+          }
+        }
+      }
+    }
+
     // Calculate subtotal and total discounts
     double calcSubtotal = 0.0;
     double calcTotalDiscount = 0.0;
 
-    for (var item in rawItems) {
-      if (item is Map<String, dynamic>) {
-        final double itemOrderPrice = double.tryParse((item['orderPrice'] ?? item['price'] ?? 0).toString()) ?? 0.0;
-        final double itemListingPrice = double.tryParse((item['listingPrice'] ?? item['mrp'] ?? itemOrderPrice).toString()) ?? itemOrderPrice;
-        final int qty = int.tryParse((item['quantity'] ?? 1).toString()) ?? 1;
+    for (var it in allDisplayItems) {
+      final double lPrice = it['listingPrice'] as double;
+      final double oPrice = it['orderPrice'] as double;
+      final int q = it['quantity'] as int;
 
-        calcSubtotal += itemListingPrice * qty;
-        if (itemListingPrice > itemOrderPrice) {
-          calcTotalDiscount += (itemListingPrice - itemOrderPrice) * qty;
-        }
-
-        final addOns = item['addons'] as List<dynamic>? ?? [];
-        for (var addOn in addOns) {
-          if (addOn is Map<String, dynamic>) {
-            final double addOnOrderPrice = double.tryParse((addOn['orderPrice'] ?? addOn['price'] ?? 0).toString()) ?? 0.0;
-            final double addOnListingPrice = double.tryParse((addOn['listingPrice'] ?? addOn['mrp'] ?? addOnOrderPrice).toString()) ?? addOnOrderPrice;
-            final int addOnQty = int.tryParse((addOn['quantity'] ?? 1).toString()) ?? 1;
-
-            calcSubtotal += addOnListingPrice * addOnQty;
-            if (addOnListingPrice > addOnOrderPrice) {
-              calcTotalDiscount += (addOnListingPrice - addOnOrderPrice) * addOnQty;
-            }
-          }
-        }
+      calcSubtotal += lPrice * q;
+      if (lPrice > oPrice) {
+        calcTotalDiscount += (lPrice - oPrice) * q;
       }
     }
 
@@ -1332,7 +1371,7 @@ class OrderDetailsScreen extends StatelessWidget {
 
               // Ordered Items Section Header
               Text(
-                'ORDERED ITEMS (Click item to view product)',
+                'ORDERED ITEMS (${allDisplayItems.length}) (Click item to view product)',
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -1352,177 +1391,118 @@ class OrderDetailsScreen extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: rawItems.length,
+                  itemCount: allDisplayItems.length,
                   separatorBuilder: (context, idx) => const Divider(height: 1, color: Color(0xFFEEEEEE)),
                   itemBuilder: (context, idx) {
-                    final item = rawItems[idx] as Map<String, dynamic>;
-                    final String itemTitle = (item['productTitle'] ?? item['product_title'] ?? item['productName'] ?? 'Product Item').toString();
-                    final String itemImg = _extractItemImage(item);
-                    final int qty = int.tryParse((item['quantity'] ?? 1).toString()) ?? 1;
-                    final double orderPrice = double.tryParse((item['orderPrice'] ?? item['price'] ?? 0).toString()) ?? 0.0;
-                    final double listingPrice = double.tryParse((item['listingPrice'] ?? item['mrp'] ?? orderPrice).toString()) ?? orderPrice;
+                    final it = allDisplayItems[idx];
+                    final Map<String, dynamic> itemMap = it['itemMap'] as Map<String, dynamic>;
+                    final String itemTitle = it['productTitle'] as String;
+                    final String itemImg = it['imageUrl'] as String;
+                    final int qty = it['quantity'] as int;
+                    final double orderPrice = it['orderPrice'] as double;
+                    final double listingPrice = it['listingPrice'] as double;
                     final double discountPercent = listingPrice > orderPrice ? (((listingPrice - orderPrice) / listingPrice) * 100) : 0;
-                    final addOns = item['addons'] as List<dynamic>? ?? [];
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Main Product Clickable Tile
-                        InkWell(
-                          onTap: () => _navigateToProductDetail(context, item),
-                          borderRadius: BorderRadius.circular(14),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: AppCachedImage(
-                                    imageUrl: itemImg,
-                                    width: 76,
-                                    height: 76,
-                                    fit: BoxFit.cover,
-                                    errorWidget: Container(
-                                      width: 76,
-                                      height: 76,
-                                      color: Colors.grey.shade100,
-                                      child: const Icon(Icons.image, color: Colors.grey),
-                                    ),
-                                  ),
+                    return InkWell(
+                      onTap: () => _navigateToProductDetail(context, itemMap),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: AppCachedImage(
+                                imageUrl: itemImg,
+                                width: 76,
+                                height: 76,
+                                fit: BoxFit.cover,
+                                errorWidget: Container(
+                                  width: 76,
+                                  height: 76,
+                                  color: Colors.grey.shade100,
+                                  child: const Icon(Icons.image, color: Colors.grey),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    itemTitle,
+                                    style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                      color: Colors.black87,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
                                     children: [
+                                      if (listingPrice > orderPrice) ...[
+                                        Text(
+                                          '₹${listingPrice.toStringAsFixed(0)}',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 11,
+                                            color: Colors.grey,
+                                            decoration: TextDecoration.lineThrough,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                      ],
                                       Text(
-                                        itemTitle,
+                                        '₹${orderPrice.toStringAsFixed(0)}',
                                         style: GoogleFonts.inter(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13.5,
                                           color: Colors.black87,
                                         ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          if (listingPrice > orderPrice) ...[
-                                            Text(
-                                              '₹${listingPrice.toStringAsFixed(0)}',
-                                              style: GoogleFonts.inter(
-                                                fontSize: 11,
-                                                color: Colors.grey,
-                                                decoration: TextDecoration.lineThrough,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                          ],
-                                          Text(
-                                            '₹${orderPrice.toStringAsFixed(0)}',
+                                      if (discountPercent > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE8F5E9),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            '${discountPercent.toStringAsFixed(0)}% OFF',
                                             style: GoogleFonts.inter(
+                                              color: const Color(0xFF2E7D32),
+                                              fontSize: 10,
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 13.5,
-                                              color: Colors.black87,
                                             ),
                                           ),
-                                          if (discountPercent > 0) ...[
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFE8F5E9),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: Text(
-                                                '${discountPercent.toStringAsFixed(0)}% OFF',
-                                                style: GoogleFonts.inter(
-                                                  color: const Color(0xFF2E7D32),
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'Qty: $qty',
-                                            style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
-                                          ),
-                                          Text(
-                                            'View Details ›',
-                                            style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.errorColor),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ],
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // Add-ons list
-                        if (addOns.isNotEmpty) ...[
-                          Column(
-                            children: addOns.map((addOn) {
-                              if (addOn is! Map<String, dynamic>) return const SizedBox.shrink();
-                              final String addOnTitle = (addOn['productTitle'] ?? addOn['product_title'] ?? addOn['productName'] ?? 'Add-on Item').toString();
-                              final String addOnImg = _extractItemImage(addOn);
-                              final int addOnQty = int.tryParse((addOn['quantity'] ?? 1).toString()) ?? 1;
-                              final double addOnOrderPrice = double.tryParse((addOn['orderPrice'] ?? addOn['price'] ?? 0).toString()) ?? 0.0;
-
-                              return InkWell(
-                                onTap: () => _navigateToProductDetail(context, addOn),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 20, right: 12, bottom: 10),
-                                  child: Row(
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: AppCachedImage(
-                                          imageUrl: addOnImg,
-                                          width: 50,
-                                          height: 50,
-                                          fit: BoxFit.cover,
-                                          errorWidget: Container(width: 50, height: 50, color: Colors.grey.shade100, child: const Icon(Icons.image, size: 16)),
-                                        ),
+                                      Text(
+                                        'Qty: $qty',
+                                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              addOnTitle,
-                                              style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black87),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              'Add-on • Qty: $addOnQty • ₹${addOnOrderPrice.toStringAsFixed(0)}',
-                                              style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
-                                            ),
-                                          ],
-                                        ),
+                                      Text(
+                                        'View Details ›',
+                                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.errorColor),
                                       ),
                                     ],
                                   ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -1638,19 +1618,37 @@ class OrderDetailsScreen extends StatelessWidget {
                         ],
                       ),
                     ],
-                    if (couponDiscount > 0) ...[
+                    if (couponDiscount > 0 || (couponCode != null && couponCode.toString().trim().isNotEmpty)) ...[
                       const SizedBox(height: 10),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            couponCode != null && couponCode.toString().isNotEmpty
-                                ? 'Coupon ($couponCode)'
-                                : 'Coupon Discount',
-                            style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13),
+                          Row(
+                            children: [
+                              Text('Coupon Code Applied', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
+                              if (couponCode != null && couponCode.toString().trim().isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE8F5E9),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: const Color(0xFFC8E6C9)),
+                                  ),
+                                  child: Text(
+                                    couponCode.toString().trim(),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF2E7D32),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           Text(
-                            '-₹${couponDiscount.toStringAsFixed(0)}',
+                            couponDiscount > 0 ? '-₹${couponDiscount.toStringAsFixed(0)}' : 'APPLIED',
                             style: GoogleFonts.inter(
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFF2E7D32),

@@ -545,7 +545,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             builder: (context) => PaymentScreen(
               grandTotal: cart.grandTotal,
               itemsSubtotal: cart.itemsSubtotal,
-              addonsSubtotal: cart.addOnsSubtotal,
+              addonsSubtotal: 0.0,
               deliveryTotal: cart.deliveryTotal,
               recipientName: _selectedAddress!.name,
               recipientPhone: formattedPhone,
@@ -638,7 +638,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             builder: (context) => PaymentScreen(
               grandTotal: cart.grandTotal,
               itemsSubtotal: cart.itemsSubtotal,
-              addonsSubtotal: cart.addOnsSubtotal,
+              addonsSubtotal: 0.0,
               deliveryTotal: cart.deliveryTotal,
               recipientName: recipientName,
               recipientPhone: recipientPhone,
@@ -1237,55 +1237,115 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          // Cart Items List
-          ...cart.items.map((item) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: AppCachedImage(
-                      imageUrl: item.product.imageUrl,
-                      width: 42,
-                      height: 42,
-                      fit: BoxFit.cover,
+          // Cart Items & Add-ons List
+          ...cart.items.expand((item) {
+            final List<Widget> cards = [];
+
+            // 1. Main Product Item Card
+            cards.add(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: AppCachedImage(
+                        imageUrl: item.product.imageUrl,
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.product.title,
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.product.title,
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'Qty: ${item.quantity}  •  ₹${item.product.salePrice.toStringAsFixed(0)}',
-                          style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
-                        ),
-                      ],
+                          Text(
+                            'Qty: ${item.quantity}  •  ₹${item.product.salePrice.toStringAsFixed(0)}',
+                            style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text(
-                    '₹${(item.product.salePrice * item.quantity).toStringAsFixed(0)}',
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                    Text(
+                      '₹${(item.product.salePrice * item.quantity).toStringAsFixed(0)}',
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
+
+            // 2. Add-on Items rendered as full main items cards
+            for (final addOn in item.addOns) {
+              cards.add(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: AppCachedImage(
+                          imageUrl: addOn.product.imageUrl,
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              addOn.product.title,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              'Qty: ${addOn.quantity}  •  ₹${addOn.product.salePrice.toStringAsFixed(0)}',
+                              style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '₹${(addOn.product.salePrice * addOn.quantity).toStringAsFixed(0)}',
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            return cards;
           }),
 
           // If Greeting Card Added, show inside Order Details

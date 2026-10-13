@@ -681,7 +681,7 @@ class _CartScreenState extends State<CartScreen> {
                                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                       children: [
                                                         Text(
-                                                          'Add-on Item',
+                                                          '',
                                                           style: GoogleFonts.inter(
                                                             fontSize: 11,
                                                             fontWeight: FontWeight.w600,

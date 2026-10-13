@@ -7,6 +7,7 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/razorpay_web_helper.dart';
@@ -140,19 +141,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
 
     // Official Razorpay Native Android/iOS Mobile SDK UI
-    final options = {
+    final String cleanPhone = widget.recipientPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final bool hasValidOrderId = razorpayOrderId.isNotEmpty && razorpayOrderId.startsWith('order_');
+
+    final Map<String, dynamic> options = {
       'key': keyId,
       'amount': (total * 100).round(), // amount in paisa
       'name': 'Flower Studio',
-      'order_id': razorpayOrderId,
-      'description': 'Luxurious Blooms Payment Receipt $orderId',
+      'description': 'Order $orderId',
+      if (hasValidOrderId) 'order_id': razorpayOrderId,
       'prefill': {
-        'contact': widget.recipientPhone,
-        'name': widget.recipientName,
+        'contact': cleanPhone.isNotEmpty ? cleanPhone : widget.recipientPhone,
+        'name': widget.recipientName.isNotEmpty ? widget.recipientName : 'Valued Customer',
       },
       'theme': {
         'color': '#6E0D25',
-      }
+      },
+      'retry': {'enabled': true, 'max_count': 1},
+      'send_sms_hash': true,
     };
 
     try {
@@ -173,14 +179,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
       double totalDiscountVal = 0.0;
       double itemsSubtotalListingVal = 0.0;
 
-      final itemsPayload = widget.cartItems.map((item) {
+      final List<Map<String, dynamic>> itemsPayload = [];
+      for (final item in widget.cartItems) {
         final listingPrice = item.product.mrp > 0 ? item.product.mrp : item.product.salePrice;
         final orderPrice = item.product.salePrice;
         final itemDiscount = (listingPrice - orderPrice).clamp(0.0, double.infinity) * item.quantity;
         totalDiscountVal += itemDiscount;
         itemsSubtotalListingVal += (listingPrice * item.quantity);
 
-        return {
+        itemsPayload.add({
           'product_id': item.product.id,
           'productId': item.product.id,
           'product_title': item.product.title,
@@ -195,16 +202,36 @@ class _PaymentScreenState extends State<PaymentScreen> {
           'delivery_date': item.deliveryDate?.toIso8601String(),
           'delivery_slot': item.deliverySlot,
           'delivery_price': item.deliveryPrice,
-          'addons': item.addOns.map((add) => {
-            'product': {
-              'id': add.product.id,
-              'title': add.product.title,
-              'price': add.product.salePrice,
-            },
+          'cakeMessage': item.cakeMessage,
+        });
+
+        // Unpack any legacy add-ons directly as top-level standalone items
+        for (final add in item.addOns) {
+          final addListingPrice = add.product.mrp > 0 ? add.product.mrp : add.product.salePrice;
+          final addOrderPrice = add.product.salePrice;
+          final addDiscount = (addListingPrice - addOrderPrice).clamp(0.0, double.infinity) * add.quantity;
+          totalDiscountVal += addDiscount;
+          itemsSubtotalListingVal += (addListingPrice * add.quantity);
+
+          itemsPayload.add({
+            'product_id': add.product.id,
+            'productId': add.product.id,
+            'product_title': add.product.title,
+            'productTitle': add.product.title,
+            'product_image': add.product.imageUrl,
+            'imageUrl': add.product.imageUrl,
             'quantity': add.quantity,
-          }).toList(),
-        };
-      }).toList();
+            'price': addOrderPrice,
+            'listingPrice': addListingPrice,
+            'orderPrice': addOrderPrice,
+            'itemDiscount': addDiscount,
+            'delivery_date': item.deliveryDate?.toIso8601String(),
+            'delivery_slot': item.deliverySlot,
+            'delivery_price': 0.0,
+            'cakeMessage': null,
+          });
+        }
+      }
 
       final user = FirebaseAuth.instance.currentUser;
       final prefs = await SharedPreferences.getInstance();
@@ -222,7 +249,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         items: itemsPayload,
         itemsSubtotalListing: itemsSubtotalListingVal,
         totalDiscount: totalDiscountVal,
-        addonsSubtotal: widget.addonsSubtotal,
+        addonsSubtotal: 0.0,
         deliveryTotal: widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0),
         grandTotal: totalToPay,
         paymentMethod: _selectedPaymentMethod == 'cod' ? 'cod' : 'online',
@@ -491,6 +518,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   /// Order Details Section
   Widget _buildOrderDetailsSection() {
+    // Flatten cart items and add-ons so every product and add-on is a main item card
+    final List<Map<String, dynamic>> allOrderedItems = [];
+
+    for (final cartItem in widget.cartItems) {
+      allOrderedItems.add({
+        'product': cartItem.product,
+        'quantity': cartItem.quantity,
+        'cakeMessage': cartItem.cakeMessage,
+      });
+
+      for (final addOn in cartItem.addOns) {
+        allOrderedItems.add({
+          'product': addOn.product,
+          'quantity': addOn.quantity,
+          'cakeMessage': null,
+        });
+      }
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -526,7 +572,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${widget.cartItems.length} Item${widget.cartItems.length > 1 ? 's' : ''}',
+                  '${allOrderedItems.length} Item${allOrderedItems.length > 1 ? 's' : ''}',
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -540,12 +586,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: widget.cartItems.length,
+            itemCount: allOrderedItems.length,
             separatorBuilder: (context, index) => const Divider(height: 20, color: Color(0xFFF5F5F5)),
             itemBuilder: (context, index) {
-              final cartItem = widget.cartItems[index];
-              final product = cartItem.product;
-              final itemTotalPrice = product.salePrice * cartItem.quantity;
+              final entry = allOrderedItems[index];
+              final Product product = entry['product'] as Product;
+              final int qty = entry['quantity'] as int;
+              final String? cakeMsg = entry['cakeMessage'] as String?;
+              final itemTotalPrice = product.salePrice * qty;
 
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -585,7 +633,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         Row(
                           children: [
                             Text(
-                              'Qty: ${cartItem.quantity}',
+                              'Qty: $qty',
                               style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 12),
                             ),
                             const SizedBox(width: 8),
@@ -595,17 +643,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ),
                           ],
                         ),
-                        if (cartItem.addOns.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '+ Add-ons: ${cartItem.addOns.map((a) => a.product.title).join(", ")}',
-                            style: GoogleFonts.inter(fontSize: 11, color: AppTheme.primaryColor),
-                          ),
-                        ],
-                        if (cartItem.cakeMessage != null && cartItem.cakeMessage!.isNotEmpty) ...[
+                        if (cakeMsg != null && cakeMsg.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
-                            'Msg: "${cartItem.cakeMessage}"',
+                            'Msg: "$cakeMsg"',
                             style: GoogleFonts.inter(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey.shade700),
                           ),
                         ]

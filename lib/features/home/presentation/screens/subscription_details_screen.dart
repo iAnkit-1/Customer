@@ -300,20 +300,25 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
         return;
       }
 
-      final options = {
+      final cleanPhone = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+      final bool hasValidOrderId = razorpayOrderId.isNotEmpty && razorpayOrderId.startsWith('order_');
+
+      final Map<String, dynamic> options = {
         'key': keyId,
         'amount': (totalAmount * 100).round(),
         'name': 'Flower Studio',
-        'order_id': razorpayOrderId,
+        if (hasValidOrderId) 'order_id': razorpayOrderId,
         'description': '${widget.plan.title} Subscription ($subscriptionId)',
         'prefill': {
-          'contact': phone,
+          'contact': cleanPhone.isNotEmpty ? cleanPhone : phone,
           'name': name.isNotEmpty ? name : 'Subscriber',
           'email': email.isNotEmpty ? email : 'customer@flowerstudio.com',
         },
         'theme': {
           'color': '#D90429',
         },
+        'retry': {'enabled': true, 'max_count': 1},
+        'send_sms_hash': true,
       };
 
       _razorpay.open(options);

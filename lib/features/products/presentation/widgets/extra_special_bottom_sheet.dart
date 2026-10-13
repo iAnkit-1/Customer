@@ -212,23 +212,26 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
   void _proceedToCart({required bool includeAddons}) {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
 
-    final List<CartAddOn> finalAddons = [];
+    // 1. Add main product
+    cartProvider.addItem(
+      product: widget.product,
+      quantity: widget.quantity,
+    );
+
+    // 2. Add each selected extra special item directly into cart as a standard product
     if (includeAddons) {
       _selectedAddonQuantities.forEach((prodId, q) {
         if (q > 0) {
           final p = _selectedAddonProducts[prodId];
           if (p != null) {
-            finalAddons.add(CartAddOn(product: p, quantity: q));
+            cartProvider.addItem(
+              product: p,
+              quantity: q,
+            );
           }
         }
       });
     }
-
-    cartProvider.addItem(
-      product: widget.product,
-      quantity: widget.quantity,
-      addOns: finalAddons,
-    );
 
     Navigator.pop(context);
     Navigator.of(context).push(
@@ -765,7 +768,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '1 Item + $totalAddonsCount Add-on${totalAddonsCount > 1 ? 's' : ''}',
+                            '1 Item + $totalAddonsCount Item${totalAddonsCount > 1 ? 's' : ''}',
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -791,7 +794,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                         TextButton(
                           onPressed: () => _proceedToCart(includeAddons: false),
                           child: Text(
-                            'Skip Add-ons',
+                            'Skip Extras',
                             style: GoogleFonts.inter(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
