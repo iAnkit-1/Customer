@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flower_studio/core/models/product.dart';
 
 class ApiService {
@@ -10,6 +11,45 @@ class ApiService {
   }
 
   static const String cdnBaseUrl = 'https://cdn.flowerstudiobypushpraj.com';
+
+  /// Retrieve current user authentication token (Firebase ID token or stored session token)
+  static Future<String?> getAuthToken() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final token = await user.getIdToken();
+        if (token != null && token.isNotEmpty) {
+          return token;
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] Notice obtaining Firebase token: $e');
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('user_token');
+      if (token != null && token.isNotEmpty) {
+        return token;
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  /// Build standard headers including Bearer authorization token if user is authenticated
+  static Future<Map<String, String>> getAuthHeaders({Map<String, String>? extraHeaders}) async {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      ...?extraHeaders,
+    };
+    final token = await getAuthToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+      headers['x-auth-token'] = token;
+    }
+    return headers;
+  }
 
   /// Formats/resolves product image URLs so that direct raw R2 S3 endpoints,
   /// raw filenames, and relative paths are automatically routed through Cloudflare Edge CDN.
@@ -215,7 +255,8 @@ class ApiService {
   static Future<Map<String, dynamic>?> getUserProfile(String phoneNumber) async {
     final url = Uri.parse('$baseUrl/auth/profile/$phoneNumber');
     try {
-      final response = await http.get(url);
+      final headers = await getAuthHeaders();
+      final response = await http.get(url, headers: headers);
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['user'] as Map<String, dynamic>?;
@@ -246,9 +287,10 @@ class ApiService {
         if (reminders != null) 'reminders': reminders,
       };
 
+      final headers = await getAuthHeaders();
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       ).timeout(const Duration(seconds: 8));
 
@@ -263,9 +305,10 @@ class ApiService {
   static Future<Map<String, dynamic>> submitCustomOrder(Map<String, dynamic> data) async {
     final url = Uri.parse('$baseUrl/orders/custom');
     try {
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(data),
       ).timeout(const Duration(seconds: 10));
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -281,9 +324,10 @@ class ApiService {
   static Future<Map<String, dynamic>> submitSubscription(Map<String, dynamic> data) async {
     final url = Uri.parse('$baseUrl/orders/subscriptions');
     try {
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(data),
       ).timeout(const Duration(seconds: 10));
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -392,9 +436,10 @@ class ApiService {
     };
 
     try {
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       );
 
@@ -429,9 +474,10 @@ class ApiService {
     };
 
     try {
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       );
 
@@ -450,7 +496,8 @@ class ApiService {
   static Future<Map<String, dynamic>> getOrderStatus(String orderId) async {
     final url = Uri.parse('$baseUrl/orders/$orderId/status');
     try {
-      final response = await http.get(url);
+      final headers = await getAuthHeaders();
+      final response = await http.get(url, headers: headers);
       if (response.statusCode == 200) {
         return json.decode(response.body) as Map<String, dynamic>;
       } else {
@@ -478,7 +525,8 @@ class ApiService {
 
       final uri = Uri.parse('$baseUrl/orders').replace(queryParameters: queryParams);
       try {
-        final response = await http.get(uri).timeout(const Duration(seconds: 8));
+        final headers = await getAuthHeaders();
+        final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           final orders = data['orders'] as List<dynamic>? ?? [];
@@ -495,9 +543,10 @@ class ApiService {
     if (savedOrderIds.isNotEmpty) {
       final url = Uri.parse('$baseUrl/orders/by-ids');
       try {
+        final headers = await getAuthHeaders();
         final response = await http.post(
           url,
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: json.encode({'orderIds': savedOrderIds}),
         ).timeout(const Duration(seconds: 8));
 
@@ -773,7 +822,8 @@ class ApiService {
       if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
 
       final uri = Uri.parse('$baseUrl/reminders').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      final response = await http.get(uri);
+      final headers = await getAuthHeaders();
+      final response = await http.get(uri, headers: headers);
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -808,9 +858,10 @@ class ApiService {
         if (userId != null && userId.isNotEmpty) 'userId': userId,
       };
 
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       );
 
@@ -840,7 +891,8 @@ class ApiService {
       if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
 
       final uri = Uri.parse('$baseUrl/reminders/$id').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      final response = await http.delete(uri);
+      final headers = await getAuthHeaders();
+      final response = await http.delete(uri, headers: headers);
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -863,9 +915,10 @@ class ApiService {
         if (userId != null && userId.isNotEmpty) 'userId': userId,
       };
 
+      final headers = await getAuthHeaders();
       final response = await http.put(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       );
 
@@ -890,7 +943,8 @@ class ApiService {
       if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
 
       final uri = Uri.parse('$baseUrl/favorites').replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
-      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      final headers = await getAuthHeaders();
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as Map<String, dynamic>;
@@ -937,9 +991,10 @@ class ApiService {
         if (product != null) 'product': product.toMap(),
       };
 
+      final headers = await getAuthHeaders();
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       ).timeout(const Duration(seconds: 8));
 
@@ -965,9 +1020,10 @@ class ApiService {
 
     try {
       final safeName = fileName ?? 'img_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final headers = await getAuthHeaders();
       final presignedRes = await http.post(
         presignedUri,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode({
           'fileName': safeName,
           'contentType': contentType,
@@ -999,9 +1055,10 @@ class ApiService {
     // Fallback: direct upload via backend
     try {
       final directUri = Uri.parse('$baseUrl/products/upload-direct');
+      final headers = await getAuthHeaders();
       final directRes = await http.post(
         directUri,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode({
           'base64': base64Encode(bytes),
           'fileName': fileName ?? 'img_${DateTime.now().millisecondsSinceEpoch}.jpg',
@@ -1052,9 +1109,10 @@ class ApiService {
         'referenceImageUrl': referenceImages.isNotEmpty ? referenceImages.first : '',
       };
 
+      final headers = await getAuthHeaders();
       final response = await http.post(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: headers,
         body: json.encode(payload),
       ).timeout(const Duration(seconds: 15));
 

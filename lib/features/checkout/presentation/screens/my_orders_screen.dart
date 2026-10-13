@@ -1165,15 +1165,19 @@ class OrderDetailsScreen extends StatelessWidget {
 
   void _downloadInvoice(BuildContext context) async {
     final String orderId = (order['orderId'] ?? order['id'] ?? 'FS-ORDER').toString();
-    final invoiceUrl = Uri.parse('${ApiService.baseUrl}/orders/$orderId/invoice');
+    final token = await ApiService.getAuthToken();
+    final tokenQuery = (token != null && token.isNotEmpty) ? '?token=$token' : '';
+    final invoiceUrl = Uri.parse('${ApiService.baseUrl}/orders/$orderId/invoice$tokenQuery');
 
     try {
       if (await canLaunchUrl(invoiceUrl)) {
         await launchUrl(invoiceUrl, mode: LaunchMode.externalApplication);
       } else {
+        if (!context.mounted) return;
         _showInvoiceDialog(context);
       }
     } catch (_) {
+      if (!context.mounted) return;
       _showInvoiceDialog(context);
     }
   }
