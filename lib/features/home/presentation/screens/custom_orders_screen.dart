@@ -323,7 +323,7 @@ $desc
 ${address.isNotEmpty ? '📍 *Delivery Location:* $address\n' : ''}$imageLinksSection━━━━━━━━━━━━━━━━━━━━
 _Placed via Flower Studio Custom Studio_''';
 
-    final whatsappUrl = Uri.parse('https://wa.me/919876543210?text=${Uri.encodeComponent(msg)}');
+    final whatsappUrl = Uri.parse('https://wa.me/919335401435?text=${Uri.encodeComponent(msg)}');
 
     try {
       if (await canLaunchUrl(whatsappUrl)) {

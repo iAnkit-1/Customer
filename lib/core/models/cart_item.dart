@@ -482,11 +482,14 @@ class CartProvider extends ChangeNotifier {
   double get totalMrp => itemsMrpSubtotal + addOnsMrpSubtotal + _selectedCardPrice;
 
   double get deliveryTotal {
-    double total = 0.0;
+    if (_items.isEmpty) return 0.0;
+    double maxDelivery = 0.0;
     for (var item in _items) {
-      total += item.deliveryPrice;
+      if (item.deliveryPrice > maxDelivery) {
+        maxDelivery = item.deliveryPrice;
+      }
     }
-    return total;
+    return maxDelivery;
   }
 
   double get grandTotal {

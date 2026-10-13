@@ -16,6 +16,7 @@ import 'package:flower_studio/features/account/presentation/screens/about_us_scr
 import 'package:flower_studio/features/account/presentation/screens/settings_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/legal_policies_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/contact_support_screen.dart';
+import 'package:flower_studio/features/account/presentation/screens/saved_addresses_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   final VoidCallback? onSwitchToReminders;
@@ -120,57 +121,11 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  void _showAddressDialog() {
-    final formKey = GlobalKey<FormState>();
-    final addressController = TextEditingController(text: _address == 'No default address saved' ? '' : _address);
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Manage Saved Addresses'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: addressController,
-              decoration: const InputDecoration(labelText: 'Default Delivery Address'),
-              maxLines: 3,
-              validator: (val) => val == null || val.trim().isEmpty ? 'Please enter an address' : null,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
-            ),
-            TextButton(
-              onPressed: () async {
-                if (formKey.currentState!.validate()) {
-                  final messenger = ScaffoldMessenger.of(context);
-                  Navigator.pop(context);
-
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setString('user_address', addressController.text.trim());
-                  setState(() {
-                    _address = addressController.text.trim();
-                  });
-
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Address saved!'),
-                      backgroundColor: AppTheme.successColor,
-                    ),
-                  );
-                }
-              },
-              child: const Text('Save', style: TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
+  void _openSavedAddresses() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const SavedAddressesScreen()),
+    ).then((_) => _loadProfileData());
   }
 
   void _launchWhatsAppSupport() async {
@@ -421,6 +376,19 @@ class _AccountScreenState extends State<AccountScreen> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                if (_address.isNotEmpty && _address != 'No default address saved')
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      '📍 $_address',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -519,7 +487,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         _buildGridActionCard(
                           icon: Icons.location_on_outlined,
                           label: 'Saved Addresses',
-                          onTap: _showAddressDialog,
+                          onTap: _openSavedAddresses,
                         ),
                       ],
                     ),

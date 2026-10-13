@@ -13,7 +13,9 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
 import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
+import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
+import 'package:flower_studio/features/checkout/presentation/widgets/custom_order_details_sheet.dart';
 
 String _extractItemImage(Map<String, dynamic> itemMap) {
   final Map<String, dynamic> prodMap = (itemMap['product'] is Map<String, dynamic>)
@@ -42,7 +44,8 @@ String _extractItemImage(Map<String, dynamic> itemMap) {
 }
 
 class MyOrdersScreen extends StatefulWidget {
-  const MyOrdersScreen({super.key});
+  final VoidCallback? onExploreRequested;
+  const MyOrdersScreen({super.key, this.onExploreRequested});
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -299,7 +302,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
             const SizedBox(height: 28),
             ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: _handleExploreProducts,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.errorColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -320,6 +323,21 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         ),
       ),
     );
+  }
+
+  void _handleExploreProducts() {
+    if (widget.onExploreRequested != null) {
+      widget.onExploreRequested!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen(initialIndex: 0)),
+        (route) => false,
+      );
+    }
   }
 
   Widget _buildEmptySubscriptionsState() {
@@ -1077,7 +1095,29 @@ class OrderDetailsScreen extends StatelessWidget {
 
   const OrderDetailsScreen({super.key, required this.order});
 
+  bool _isCustomOrderItem(Map<String, dynamic> itemMap) {
+    final String category = (itemMap['category'] ?? '').toString().toLowerCase();
+    final String productId = (itemMap['productId'] ?? itemMap['product_id'] ?? itemMap['id'] ?? '').toString().toLowerCase();
+    final String title = (itemMap['productTitle'] ?? itemMap['product_title'] ?? itemMap['productName'] ?? '').toString().toLowerCase();
+    final String orderType = (order['orderType'] ?? order['type'] ?? '').toString().toLowerCase();
+
+    return category == 'custom' ||
+        productId.startsWith('custom-') ||
+        title.startsWith('custom order') ||
+        title.contains('custom order') ||
+        orderType == 'custom';
+  }
+
   void _navigateToProductDetail(BuildContext context, Map<String, dynamic> itemMap) async {
+    if (_isCustomOrderItem(itemMap)) {
+      CustomOrderDetailsSheet.show(
+        context,
+        itemMap: itemMap,
+        order: order,
+      );
+      return;
+    }
+
     final String productId = (itemMap['productId'] ?? itemMap['product_id'] ?? itemMap['id'] ?? '').toString();
     final String title = (itemMap['productTitle'] ?? itemMap['product_title'] ?? itemMap['productName'] ?? 'Flower Studio Product').toString();
     final String image = _extractItemImage(itemMap);
@@ -1186,13 +1226,23 @@ class OrderDetailsScreen extends StatelessWidget {
     final String orderStatus = (order['orderStatus'] ?? order['delivery_status'] ?? 'Order Placed').toString();
     final List<dynamic> rawItems = order['items'] as List<dynamic>? ?? [];
 
-    // Parse date
+    // Parse date strictly in Indian Standard Time (IST, UTC+5:30)
     final String dateStr = (order['createdAt'] ?? order['created_at'] ?? '').toString();
     String displayDate = '';
     if (dateStr.isNotEmpty) {
       try {
-        final parsed = DateTime.parse(dateStr);
-        displayDate = DateFormat('dd MMM yyyy, hh:mm a').format(parsed);
+        DateTime parsed = DateTime.parse(dateStr);
+        if (!dateStr.endsWith('Z') && !dateStr.contains('+') && !dateStr.contains('-')) {
+          parsed = DateTime.utc(
+            parsed.year, parsed.month, parsed.day,
+            parsed.hour, parsed.minute, parsed.second,
+            parsed.millisecond, parsed.microsecond,
+          );
+        } else {
+          parsed = parsed.toUtc();
+        }
+        final DateTime istTime = parsed.add(const Duration(hours: 5, minutes: 30));
+        displayDate = DateFormat('dd MMM yyyy, hh:mm a').format(istTime);
       } catch (_) {
         displayDate = dateStr;
       }

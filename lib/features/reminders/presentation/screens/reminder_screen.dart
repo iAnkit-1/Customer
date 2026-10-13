@@ -233,13 +233,16 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ? _buildEmptyState()
                   : _buildRemindersList(),
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _onAddReminderPressed,
-        backgroundColor: AppTheme.primaryColor,
-        elevation: 4,
-        shape: const CircleBorder(),
-        tooltip: 'Add Reminder',
-        child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 78.0),
+        child: FloatingActionButton(
+          onPressed: _onAddReminderPressed,
+          backgroundColor: AppTheme.primaryColor,
+          elevation: 4,
+          shape: const CircleBorder(),
+          tooltip: 'Add Reminder',
+          child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+        ),
       ),
     );
   }
@@ -318,7 +321,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
   Widget _buildRemindersList() {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 165),
       itemCount: _reminders.length,
       itemBuilder: (context, index) {
         final reminder = _reminders[index];

@@ -49,6 +49,20 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _isProcessing = false;
   final double _codHandlingFee = 49.0;
 
+  bool get _hasFixedOrMidnightDelivery {
+    return widget.cartItems.any((item) {
+      final slot = (item.deliverySlot ?? '').toLowerCase();
+      return slot.contains('fixed') || slot.contains('midnight');
+    });
+  }
+
+  double get _effectiveCodHandlingFee {
+    if (_hasFixedOrMidnightDelivery) {
+      return 0.0;
+    }
+    return _codHandlingFee;
+  }
+
   // Razorpay SDK variables
   late Razorpay _razorpay;
   late String _pendingOrderId;
@@ -174,7 +188,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     });
 
     try {
-      final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _codHandlingFee) : widget.grandTotal;
+      final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _effectiveCodHandlingFee) : widget.grandTotal;
 
       double totalDiscountVal = 0.0;
       double itemsSubtotalListingVal = 0.0;
@@ -250,7 +264,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         itemsSubtotalListing: itemsSubtotalListingVal,
         totalDiscount: totalDiscountVal,
         addonsSubtotal: 0.0,
-        deliveryTotal: widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0),
+        deliveryTotal: widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _effectiveCodHandlingFee : 0),
         grandTotal: totalToPay,
         paymentMethod: _selectedPaymentMethod == 'cod' ? 'cod' : 'online',
         couponCode: cartProvider.appliedCouponCode,
@@ -390,7 +404,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _codHandlingFee) : widget.grandTotal;
+    final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _effectiveCodHandlingFee) : widget.grandTotal;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9F9),
@@ -799,7 +813,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Pay cash/UPI at delivery (+₹${_codHandlingFee.toStringAsFixed(0)} handling fee)',
+                          _effectiveCodHandlingFee > 0
+                              ? 'Pay cash/UPI at delivery (+₹${_effectiveCodHandlingFee.toStringAsFixed(0)} handling fee)'
+                              : 'Pay cash/UPI at delivery (COD fee waived with chosen delivery slot)',
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             color: Colors.grey.shade600,
@@ -854,7 +870,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final double couponDiscount = cartProvider.couponDiscount;
     final String? appliedCoupon = cartProvider.appliedCouponCode;
 
-    final double currentDeliveryCharge = widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _codHandlingFee : 0.0);
+    final double currentDeliveryCharge = widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _effectiveCodHandlingFee : 0.0);
     final double calculatedGrandTotal = (itemsSubtotalListingVal - totalDiscountVal + currentDeliveryCharge - couponDiscount).clamp(0.0, double.infinity);
 
     return Container(
@@ -949,15 +965,33 @@ class _PaymentScreenState extends State<PaymentScreen> {
             children: [
               Text('Delivery charges', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
               Text(
-                currentDeliveryCharge == 0 ? 'FREE' : '₹${currentDeliveryCharge.toStringAsFixed(0)}',
+                widget.deliveryTotal == 0 ? 'FREE' : '₹${widget.deliveryTotal.toStringAsFixed(0)}',
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w500,
-                  color: currentDeliveryCharge == 0 ? const Color(0xFF2E7D32) : Colors.black87,
+                  color: widget.deliveryTotal == 0 ? const Color(0xFF2E7D32) : Colors.black87,
                   fontSize: 13,
                 ),
               ),
             ],
           ),
+
+          if (_selectedPaymentMethod == 'cod' && _effectiveCodHandlingFee > 0) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('COD Handling Fee', style: GoogleFonts.inter(color: Colors.grey.shade600, fontSize: 13)),
+                Text(
+                  '₹${_effectiveCodHandlingFee.toStringAsFixed(0)}',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black87,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           const Divider(height: 24, color: Color(0xFFEEEEEE)),
 
