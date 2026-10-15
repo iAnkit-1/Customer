@@ -298,7 +298,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
         final razorpayOrderId = orderRes['razorpayOrderId'];
         final isSimulated = orderRes['isSimulated'] ?? false;
-        final keyId = orderRes['keyId'] ?? 'rzp_test_TACOfiOWpIflBg';
+        final keyId = orderRes['keyId'] ?? 'rzp_live_TlTZMHvnMnXHGZ';
 
         // Opens official Razorpay SDK checkout UI directly
         _openOfficialRazorpayCheckout(
