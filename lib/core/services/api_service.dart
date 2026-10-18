@@ -1366,6 +1366,26 @@ class ApiService {
     }
     return [];
   }
+
+  /// Register FCM Device Token for Push Notifications
+  static Future<bool> registerFcmToken(String fcmToken, {String? userId, String? phone}) async {
+    final uri = Uri.parse('$baseUrl/notifications/register-token');
+    try {
+      final headers = await getAuthHeaders();
+      final body = json.encode({
+        'fcmToken': fcmToken,
+        'role': 'customer',
+        'userId': userId,
+        'phone': phone,
+        'platform': 'mobile',
+      });
+      final res = await http.post(uri, headers: headers, body: body).timeout(const Duration(seconds: 10));
+      return res.statusCode == 200;
+    } catch (e) {
+      debugPrint('[ApiService] registerFcmToken error: $e');
+      return false;
+    }
+  }
 }
 
 /// Model for a delivery charge option fetched from Firestore via backend.
