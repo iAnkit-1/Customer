@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/features/products/presentation/widgets/cake_addons_bottom_sheet.dart';
 import 'package:flower_studio/features/products/presentation/widgets/extra_special_bottom_sheet.dart';
+import 'package:flower_studio/features/products/presentation/widgets/bulk_enquiry_bottom_sheet.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/api_service.dart';
@@ -798,97 +799,83 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // =================================================
 
                 Container(
-                  margin:
-                      const EdgeInsets.symmetric(
-                    horizontal: 16,
-                  ),
-                  padding:
-                      const EdgeInsets.all(14),
-                  decoration:
-                      BoxDecoration(
-                    color:
-                        const Color(0xFFFFF0F5),
-                    borderRadius:
-                        BorderRadius.circular(
-                      16,
-                    ),
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0F5),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppTheme.accentPink
-                          .withOpacity(0.6),
+                      color: AppTheme.accentPink.withOpacity(0.6),
                     ),
                   ),
                   child: Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment
-                            .spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Buy in Bulk & Save More!',
-                                style:
-                                    GoogleFonts.inter(
-                                  fontSize: 13,
-                                  fontWeight:
-                                      FontWeight.bold,
-                                  color: AppTheme
-                                      .primaryColor,
-                                ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Buy in Bulk & Save More!',
+                              style: GoogleFonts.inter(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
                               ),
-                              const SizedBox(
-                                  width: 4),
-                              const Icon(
-                                Icons
-                                    .chevron_right_rounded,
-                                color: AppTheme
-                                    .primaryColor,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Buy 3 or more',
-                            style:
-                                GoogleFonts.inter(
-                              fontSize: 11,
-                              color: AppTheme
-                                  .textSecondary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              'Buy 5 or more',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            // Tag just below 'Buy 5 or more'
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryColor,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.local_offer_rounded,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'GET 15% OFF',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Container(
-                        padding:
-                            const EdgeInsets
-                                .symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration:
-                            BoxDecoration(
-                          color: AppTheme
-                              .primaryColor,
-                          borderRadius:
-                              BorderRadius.circular(
-                            12,
-                          ),
-                        ),
-                        child: Text(
-                          'Get 15% OFF',
-                          style:
-                              GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight:
-                                FontWeight.bold,
-                          ),
-                        ),
+                      const SizedBox(width: 10),
+                      // Animated Green WhatsApp Enquire Now Button
+                      _AnimatedEnquireButton(
+                        onTap: () {
+                          BulkEnquiryBottomSheet.show(
+                            context,
+                            product: widget.product,
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -1872,6 +1859,75 @@ class _ZoomableImageItemState extends State<_ZoomableImageItem>
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Animated WhatsApp Enquire Now Button with tactile tap micro-animation
+class _AnimatedEnquireButton extends StatefulWidget {
+  final VoidCallback onTap;
+
+  const _AnimatedEnquireButton({required this.onTap});
+
+  @override
+  State<_AnimatedEnquireButton> createState() => _AnimatedEnquireButtonState();
+}
+
+class _AnimatedEnquireButtonState extends State<_AnimatedEnquireButton> {
+  double _scale = 1.0;
+
+  void _handleTap() async {
+    setState(() => _scale = 0.88);
+    await Future.delayed(const Duration(milliseconds: 90));
+    if (mounted) setState(() => _scale = 1.06);
+    await Future.delayed(const Duration(milliseconds: 90));
+    if (mounted) setState(() => _scale = 1.0);
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _handleTap,
+      child: AnimatedScale(
+        scale: _scale,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeInOut,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8.5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF25D366),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF25D366).withOpacity(0.35),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.chat_bubble_rounded,
+                color: Colors.white,
+                size: 15,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Enquire Now',
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
           ),
         ),
       ),

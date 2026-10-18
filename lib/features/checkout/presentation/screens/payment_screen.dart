@@ -155,6 +155,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
 
     // Official Razorpay Native Android/iOS Mobile SDK UI
+    final user = FirebaseAuth.instance.currentUser;
     final String cleanPhone = widget.recipientPhone.replaceAll(RegExp(r'[^0-9+]'), '');
     final bool hasValidOrderId = razorpayOrderId.isNotEmpty && razorpayOrderId.startsWith('order_');
 
@@ -167,9 +168,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
       'prefill': {
         'contact': cleanPhone.isNotEmpty ? cleanPhone : widget.recipientPhone,
         'name': widget.recipientName.isNotEmpty ? widget.recipientName : 'Valued Customer',
+        if (user?.email != null && user!.email!.isNotEmpty)
+          'email': user.email!,
       },
       'theme': {
-        'color': '#6E0D25',
+        'color': '#D90429',
       },
       'retry': {'enabled': true, 'max_count': 1},
       'send_sms_hash': true,
@@ -298,7 +301,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
         final razorpayOrderId = orderRes['razorpayOrderId'];
         final isSimulated = orderRes['isSimulated'] ?? false;
-        final keyId = orderRes['keyId'] ?? 'rzp_live_TlTZMHvnMnXHGZ';
+        final keyId = orderRes['keyId'] ?? 'rzp_live_Tlujw9WTMvsKVD';
 
         // Opens official Razorpay SDK checkout UI directly
         _openOfficialRazorpayCheckout(

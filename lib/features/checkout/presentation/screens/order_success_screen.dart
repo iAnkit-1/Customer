@@ -53,6 +53,15 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
   }
 
   void _fetchDetails() async {
+    if (_orderId.startsWith('CUST-')) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
     try {
       final orders = await ApiService.fetchMyOrders();
       final order = orders.firstWhere(

@@ -260,7 +260,7 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
 
       final subscriptionId = orderRes['subscriptionId']?.toString() ?? '';
       final razorpayOrderId = orderRes['razorpayOrderId']?.toString() ?? '';
-      final keyId = orderRes['keyId']?.toString() ?? 'rzp_live_TlTZMHvnMnXHGZ';
+      final keyId = orderRes['keyId']?.toString() ?? 'rzp_live_Tlujw9WTMvsKVD';
       final double totalAmount = (orderRes['amount'] != null)
           ? ((orderRes['amount'] as num) / 100).toDouble()
           : widget.plan.salePrice;
@@ -312,7 +312,7 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
         'prefill': {
           'contact': cleanPhone.isNotEmpty ? cleanPhone : phone,
           'name': name.isNotEmpty ? name : 'Subscriber',
-          'email': email.isNotEmpty ? email : 'customer@flowerstudio.com',
+          if (email.isNotEmpty) 'email': email,
         },
         'theme': {
           'color': '#D90429',

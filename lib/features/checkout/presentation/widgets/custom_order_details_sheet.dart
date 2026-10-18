@@ -511,10 +511,10 @@ class CustomOrderDetailsSheet extends StatelessWidget {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: () => _launchWhatsApp(orderId, category),
+                      onPressed: () => _launchWhatsApp(orderId, category, referenceImages: referenceImages),
                       icon: const Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 18),
                       label: Text(
-                        'CHAT WITH FLORIST STUDIO',
+                        'CHAT WITH FLOWER STUDIO',
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -579,9 +579,12 @@ class CustomOrderDetailsSheet extends StatelessWidget {
     );
   }
 
-  void _launchWhatsApp(String orderId, String category) async {
+  void _launchWhatsApp(String orderId, String category, {List<String> referenceImages = const []}) async {
+    final String imageLinks = referenceImages.isNotEmpty
+        ? '\n\n📸 *Reference Images (${referenceImages.length}):*\n${referenceImages.map((u) => '• $u').join('\n')}'
+        : '';
     final String message = Uri.encodeComponent(
-      'Hello Flower Studio! I am inquiring about my Custom Order #$orderId ($category).',
+      'Hello Flower Studio! I am inquiring about my Custom Order #$orderId ($category).$imageLinks',
     );
     final Uri whatsappUrl = Uri.parse('https://wa.me/919335401435?text=$message');
     try {

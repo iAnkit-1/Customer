@@ -244,49 +244,9 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
 
     String createdOrderId = '';
 
-    // 2. Create the order with 'PLACED' status in backend orders collection
+    // 2. Create the custom order ONLY in custom_orders collection (generates single CUST-XXXX ID)
     try {
-      final orderRes = await ApiService.createOrder(
-        userId: userId,
-        userPhone: phone,
-        recipientName: name,
-        recipientPhone: phone,
-        deliveryAddress: address,
-        giftMessage: desc,
-        items: [
-          {
-            'productId': 'custom-${DateTime.now().millisecondsSinceEpoch}',
-            'productTitle': 'Custom Order: $_selectedCategory',
-            'category': 'custom',
-            'quantity': 1,
-            'listingPrice': _approxBudget,
-            'orderPrice': _approxBudget,
-            'imageUrl': uploadedCdnUrls.isNotEmpty ? uploadedCdnUrls.first : '',
-            'images': uploadedCdnUrls,
-            'cakeMessage': desc,
-            'deliveryDate': _deliveryDate.toIso8601String(),
-            'deliverySlot': _selectedTimeSlot,
-          }
-        ],
-        itemsSubtotalListing: _approxBudget,
-        totalDiscount: 0.0,
-        addonsSubtotal: 0.0,
-        deliveryTotal: 0.0,
-        grandTotal: _approxBudget,
-        paymentMethod: 'COD',
-      );
-
-      createdOrderId = (orderRes['orderId'] ?? orderRes['order_id'] ?? '').toString();
-      if (createdOrderId.isNotEmpty) {
-        await ApiService.saveOrderIdLocally(createdOrderId);
-      }
-    } catch (orderErr) {
-      debugPrint('[CustomOrdersScreen] createOrder notice: $orderErr');
-    }
-
-    // 3. Also store in custom_orders collection for the dedicated Florist desk
-    try {
-      await ApiService.createCustomOrder(
+      final customRes = await ApiService.createCustomOrder(
         customerName: name,
         customerPhone: phone,
         category: _selectedCategory,
@@ -297,19 +257,31 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
         deliveryAddress: address,
         referenceImages: uploadedCdnUrls,
       );
+
+      final orderData = customRes?['customOrder'] ?? customRes;
+      if (orderData != null && orderData is Map) {
+        createdOrderId = (orderData['id'] ?? orderData['orderId'] ?? '').toString();
+      }
+
+      if (createdOrderId.isEmpty) {
+        createdOrderId = 'CUST-${(DateTime.now().millisecondsSinceEpoch % 9000) + 1000}';
+      }
+
+      await ApiService.saveOrderIdLocally(createdOrderId);
     } catch (e) {
       debugPrint('[CustomOrdersScreen] createCustomOrder notice: $e');
+      createdOrderId = 'CUST-${(DateTime.now().millisecondsSinceEpoch % 9000) + 1000}';
     }
 
-    // 4. Send WhatsApp Notification summary for fast florist coordination
+    // 3. Send WhatsApp Notification summary with uploaded image links
     final formattedDate = DateFormat('dd MMM yyyy').format(_deliveryDate);
     final String imageLinksSection = uploadedCdnUrls.isNotEmpty
-        ? '\n📸 *Reference Photos (${uploadedCdnUrls.length}):*\n${uploadedCdnUrls.map((u) => '• $u').join('\n')}\n'
+        ? '\n📸 *Uploaded Reference Photos (${uploadedCdnUrls.length}):*\n${uploadedCdnUrls.map((u) => '• $u').join('\n')}\n'
         : (_selectedImages.isNotEmpty ? '📸 *Reference Images attached:* ${_selectedImages.length} image(s)\n' : '');
 
     final msg = '''✨ *NEW CUSTOM FLORAL ORDER PLACED* ✨
 ━━━━━━━━━━━━━━━━━━━━
-📦 *Order ID:* ${createdOrderId.isNotEmpty ? createdOrderId : 'Custom Inquiry'}
+📦 *Custom Order ID:* $createdOrderId
 🎨 *Category:* $_selectedCategory
 💰 *Approx Budget:* ₹${_approxBudget.toStringAsFixed(0)}
 📅 *Required Date:* $formattedDate
@@ -338,15 +310,15 @@ _Placed via Flower Studio Custom Studio_''';
       _uploadStatusText = '';
     });
 
-    // 5. Navigate to Order Success Screen showing order status 'PLACED' in My Orders
+    // 4. Navigate to Order Success Screen showing order status 'PENDING REVIEW'
     if (createdOrderId.isNotEmpty) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => OrderSuccessScreen(
             databaseOrderId: createdOrderId,
-            paymentMethod: 'Cash on Delivery / Custom Order',
-            paymentStatus: 'PENDING_COD',
-            orderStatus: 'PLACED',
+            paymentMethod: 'Custom Floral Order',
+            paymentStatus: 'PENDING_REVIEW',
+            orderStatus: 'PENDING_REVIEW',
             recipientName: name,
             deliveryAddress: address,
             grandTotal: _approxBudget,
