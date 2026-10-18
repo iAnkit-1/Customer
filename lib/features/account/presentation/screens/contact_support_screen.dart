@@ -286,34 +286,38 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
   Widget _buildFaqTile({required String question, required String answer}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
+      child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 14),
-        title: Text(
-          question,
-          style: GoogleFonts.inter(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Colors.grey.shade200),
         ),
-        iconColor: oliveGreen,
-        collapsedIconColor: Colors.grey.shade500,
-        children: [
-          Text(
-            answer,
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 14),
+          title: Text(
+            question,
             style: GoogleFonts.inter(
-              fontSize: 13,
-              height: 1.45,
-              color: Colors.grey.shade700,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
             ),
           ),
-        ],
+          iconColor: oliveGreen,
+          collapsedIconColor: Colors.grey.shade500,
+          children: [
+            Text(
+              answer,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                height: 1.45,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
