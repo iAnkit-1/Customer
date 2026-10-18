@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +17,6 @@ import 'package:flower_studio/features/products/presentation/screens/best_seller
 import 'package:flower_studio/features/products/presentation/screens/premium_items_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
-import 'package:flower_studio/features/home/presentation/widgets/interactive_promo_sections.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/location_service.dart';
 
@@ -30,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pageController = PageController();
   int _activeBannerIndex = 0;
+  Timer? _bannerTimer;
 
   final List<Map<String, String>> _categories = [
     {
@@ -95,18 +96,36 @@ class _HomeScreenState extends State<HomeScreen> {
       'highlight': 'Curated Gifts',
       'subtitle': 'Chocolates, Cakes & Blooms',
       'image': 'assets/categories/hamper.webp',
+      'category': 'hamper',
+      'categoryDisplayName': 'Luxury Hampers',
+      'buttonText': 'SHOP NOW',
+    },
+    {
+      'title': 'Grand Festive Celebrations',
+      'highlight': 'Sparkle & Joy',
+      'subtitle': 'Handcrafted Garlands & Festive Specials',
+      'image': 'assets/categories/gift.webp',
+      'category': 'All',
+      'categoryDisplayName': 'Festive Specials',
+      'buttonText': 'SHOP FESTIVE',
     },
     {
       'title': 'Make Every Moment',
       'highlight': 'Extra Special',
       'subtitle': 'With Fresh Luxury Flowers',
       'image': 'assets/categories/flower.webp',
+      'category': 'flower',
+      'categoryDisplayName': 'Fresh Flowers',
+      'buttonText': 'ORDER NOW',
     },
     {
       'title': 'Midnight Delivery',
       'highlight': 'Surprise Them',
       'subtitle': 'Delivered at 12:00 AM sharp',
       'image': 'assets/categories/daily_flower.png',
+      'category': 'All',
+      'categoryDisplayName': 'Midnight Specials',
+      'buttonText': 'ORDER NOW',
     },
   ];
 
@@ -118,8 +137,30 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _startAutoBannerScroll();
     _initLocationAndPincode();
     _initProducts();
+  }
+
+  void _startAutoBannerScroll() {
+    _bannerTimer?.cancel();
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_pageController.hasClients && _banners.isNotEmpty) {
+        final nextPage = (_activeBannerIndex + 1) % _banners.length;
+        _pageController.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
   }
 
   Future<void> _initLocationAndPincode() async {
@@ -750,12 +791,6 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 
   Widget _buildCategoryItem(Map<String, String> cat) {
@@ -1417,93 +1452,109 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                   itemBuilder: (context, index) {
                     final banner = _banners[index];
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF0F5),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppTheme.accentPink.withOpacity(0.6)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primaryColor.withOpacity(0.06),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 55,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  banner['title']!,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppTheme.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  banner['highlight']!,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppTheme.primaryColor,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                Text(
-                                  banner['subtitle']!,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    color: AppTheme.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (context) => const ProductListScreen(
-                                          category: 'All',
-                                          categoryDisplayName: 'All Gifts',
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primaryColor,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                    elevation: 0,
-                                  ),
-                                  child: Text(
-                                    'SHOP NOW',
-                                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ],
+                    return GestureDetector(
+                      onTap: () {
+                        final cat = banner['category'] ?? 'All';
+                        final name = banner['categoryDisplayName'] ?? 'All Gifts';
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => ProductListScreen(
+                              category: cat,
+                              categoryDisplayName: name,
                             ),
                           ),
-                          Expanded(
-                            flex: 45,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: AppCachedImage(
-                                imageUrl: banner['image']!,
-                                fit: BoxFit.cover,
-                                height: double.infinity,
+                        );
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF0F5),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: AppTheme.accentPink.withValues(alpha: 0.6)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.primaryColor.withValues(alpha: 0.06),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 55,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    banner['title']!,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    banner['highlight']!,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppTheme.primaryColor,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  Text(
+                                    banner['subtitle']!,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      final cat = banner['category'] ?? 'All';
+                                      final name = banner['categoryDisplayName'] ?? 'All Gifts';
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (context) => ProductListScreen(
+                                            category: cat,
+                                            categoryDisplayName: name,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.primaryColor,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                      elevation: 0,
+                                    ),
+                                    child: Text(
+                                      banner['buttonText'] ?? 'SHOP NOW',
+                                      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              flex: 45,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: AppCachedImage(
+                                  imageUrl: banner['image']!,
+                                  fit: BoxFit.cover,
+                                  height: double.infinity,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -1860,13 +1911,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 demoTagline: 'Unique giftings coming soon...',
               ),
 
-              // 9. Interactive Daily Flowers Subscription Section
-              const SizedBox(height: 16),
-              const DailyFlowersInteractiveSection(),
+              // Daily Flowers Subscription Banner
+              const SizedBox(height: 18),
+              _buildDailyFlowersBanner(),
 
-              // 10. Interactive Custom Orders Section
-              const SizedBox(height: 6),
-              const CustomOrdersInteractiveSection(),
+              // Custom Orders Studio Banner
+              const SizedBox(height: 14),
+              _buildCustomOrdersBanner(),
 
               const SizedBox(height: 24),
             ],
@@ -1887,6 +1938,226 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
           child: const Icon(Icons.favorite_rounded, color: AppTheme.primaryColor, size: 20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDailyFlowersBanner() {
+    return GestureDetector(
+      onTap: () => DailyFlowersScreen.open(context),
+      child: Container(
+        height: 180,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8F0),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFFFCC80).withValues(alpha: 0.8), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE65100).withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 56,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.repeat_rounded, size: 14, color: Color(0xFFE65100)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'DAILY SUBSCRIPTION',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFE65100),
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Daily Sacred Flowers',
+                    style: GoogleFonts.inter(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFFE65100),
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Fresh sacred pooja blooms delivered at doorsteps daily.',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: AppTheme.textPrimary,
+                      height: 1.25,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () => DailyFlowersScreen.open(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE65100),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'SUBSCRIBE NOW',
+                          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_forward_rounded, size: 13),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 44,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Image.asset(
+                  'assets/categories/daily_flower.png',
+                  fit: BoxFit.cover,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: const Color(0xFFFFE0B2),
+                    child: const Icon(Icons.local_florist_rounded, color: Color(0xFFE65100), size: 40),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomOrdersBanner() {
+    return GestureDetector(
+      onTap: () => CustomOrdersScreen.open(context),
+      child: Container(
+        height: 180,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF0F5),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppTheme.accentPink.withValues(alpha: 0.6), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 56,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome_rounded, size: 14, color: AppTheme.primaryColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        'FLOWER STUDIO',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.primaryColor,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Custom Floral Orders',
+                    style: GoogleFonts.inter(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.primaryColor,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Upload photos & get tailored bouquets, hampers, cakes & decor.',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: AppTheme.textPrimary,
+                      height: 1.25,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () => CustomOrdersScreen.open(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'CUSTOMIZE NOW',
+                          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_forward_rounded, size: 13),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 44,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Image.asset(
+                  'assets/categories/custom_order.webp',
+                  fit: BoxFit.cover,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: const Color(0xFFFFD1DC),
+                    child: const Icon(Icons.spa_rounded, color: AppTheme.primaryColor, size: 40),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

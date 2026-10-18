@@ -45,7 +45,8 @@ String _extractItemImage(Map<String, dynamic> itemMap) {
 
 class MyOrdersScreen extends StatefulWidget {
   final VoidCallback? onExploreRequested;
-  const MyOrdersScreen({super.key, this.onExploreRequested});
+  final VoidCallback? onHomeRequested;
+  const MyOrdersScreen({super.key, this.onExploreRequested, this.onHomeRequested});
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -918,6 +919,17 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     );
   }
 
+  void _handleBack() {
+    if (widget.onHomeRequested != null) {
+      widget.onHomeRequested!();
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainNavigationScreen(initialIndex: 0)),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartProvider = Provider.of<CartProvider>(context);
@@ -931,20 +943,23 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F9),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.textPrimary),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            }
-          },
-        ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF9F9F9),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0.5,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.textPrimary),
+            onPressed: _handleBack,
+          ),
         title: Text(
           'My Orders',
           style: GoogleFonts.inter(
@@ -970,6 +985,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 }

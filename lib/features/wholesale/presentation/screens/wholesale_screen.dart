@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 
@@ -13,54 +14,56 @@ class WholesaleScreen extends StatefulWidget {
 class _WholesaleScreenState extends State<WholesaleScreen> {
   final _formKey = GlobalKey<FormState>();
   final _companyCtrl = TextEditingController();
-  final _gstCtrl = TextEditingController();
   final _mobileCtrl = TextEditingController();
   final _requirementCtrl = TextEditingController();
-
-  final List<Map<String, String>> _categories = [
-    {
-      'title': 'Bulk Flowers',
-      'image': 'assets/categories/flower.webp',
-    },
-    {
-      'title': 'Garlands',
-      'image': 'assets/categories/pooja_flower.jpg',
-    },
-    {
-      'title': 'Decor Items',
-      'image': 'assets/categories/custom_order.webp',
-    },
-    {
-      'title': 'Plants',
-      'image': 'assets/categories/plant.webp',
-    },
-  ];
 
   @override
   void dispose() {
     _companyCtrl.dispose();
-    _gstCtrl.dispose();
     _mobileCtrl.dispose();
     _requirementCtrl.dispose();
     super.dispose();
   }
 
-  void _submitInquiry() {
+  Future<void> _submitInquiry() async {
     if (_formKey.currentState?.validate() ?? false) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Wholesale Inquiry Submitted! Our manager will contact you shortly.',
-            style: GoogleFonts.inter(),
+      final company = _companyCtrl.text.trim();
+      final mobile = _mobileCtrl.text.trim();
+      final requirement = _requirementCtrl.text.trim();
+
+      final msg = '''🌸 *WHOLESALE BUSINESS ENQUIRY* 🌸
+━━━━━━━━━━━━━━━━━━━━
+🏢 *Company / Shop:* $company
+📱 *Mobile Number:* $mobile
+📝 *Requirement Details:*
+$requirement
+━━━━━━━━━━━━━━━━━━━━
+_Sent via Flower Studio Wholesale_''';
+
+      final whatsappUrl = Uri.parse('https://wa.me/919335401435?text=${Uri.encodeComponent(msg)}');
+
+      try {
+        if (await canLaunchUrl(whatsappUrl)) {
+          await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+        } else {
+          await launchUrl(whatsappUrl);
+        }
+      } catch (e) {
+        debugPrint('Could not launch WhatsApp for wholesale enquiry: $e');
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Redirecting to WhatsApp to send your enquiry...',
+              style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+            ),
+            backgroundColor: const Color(0xFF2E7D32),
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppTheme.primaryColor,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _companyCtrl.clear();
-      _gstCtrl.clear();
-      _mobileCtrl.clear();
-      _requirementCtrl.clear();
+        );
+      }
     }
   }
 
@@ -92,13 +95,13 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Partner Banner (Matches Mockup Image Exactly)
+            // Partner Banner
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: const Color(0xFFE8F5E9), // Soft Dhani Light Tint
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.secondaryColor.withOpacity(0.3)),
+                border: Border.all(color: AppTheme.secondaryColor.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -124,7 +127,12 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
                         ),
                         const SizedBox(height: 10),
                         ElevatedButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            final whatsappUrl = Uri.parse(
+                              'https://wa.me/919335401435?text=${Uri.encodeComponent("Hello Flower Studio! I would like to partner with you for wholesale flower supplies.")}',
+                            );
+                            launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+                          },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.secondaryColor,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -154,7 +162,7 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
 
             const SizedBox(height: 20),
 
-            // Why Choose Us Section (Matches Mockup Image)
+            // Why Choose Us Section
             Text(
               'Why Choose Us?',
               style: GoogleFonts.inter(
@@ -182,221 +190,215 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Top Wholesale Categories (Matches Mockup Image)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Top Wholesale Categories',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                Text(
-                  'View all',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _categories.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 0.8,
-              ),
-              itemBuilder: (context, index) {
-                final cat = _categories[index];
-                return Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: AppCachedImage(
-                        imageUrl: cat['image']!,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      cat['title']!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                );
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            // Best Deals Bulk Cards (Matches Mockup Image)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Best Deals',
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                Text(
-                  'View all',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
+            // We Offer Section
             Container(
-              padding: const EdgeInsets.all(14),
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppTheme.borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
+                    color: Colors.black.withValues(alpha: 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bulk Rose Bundle',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textPrimary,
-                          ),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '500 Stems',
-                          style: GoogleFonts.inter(fontSize: 11, color: AppTheme.textSecondary),
+                        child: const Icon(
+                          Icons.local_florist_rounded,
+                          size: 18,
+                          color: AppTheme.primaryColor,
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Text(
-                              '₹3,999',
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: AppTheme.secondaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '30% OFF',
-                                style: GoogleFonts.inter(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.secondaryColor,
-                                ),
-                              ),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'We Offer',
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: const AppCachedImage(
-                      imageUrl: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=300&q=80',
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                  const SizedBox(height: 14),
+                  _buildOfferPoint('All kind of Loose Flowers'),
+                  const SizedBox(height: 10),
+                  _buildOfferPoint('All kind of Flower Sticks'),
+                  const SizedBox(height: 10),
+                  _buildOfferPoint('Floral Decorations & Floral Jewellery'),
                 ],
               ),
             ),
 
             const SizedBox(height: 24),
 
-            // Business Inquiry Card
+            // Wholesale Business Inquiry Card
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppTheme.borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Wholesale Business Inquiry',
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25D366).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                            color: Color(0xFF2E7D32),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Wholesale Business Inquiry',
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _companyCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'Company / Shop Name',
+                        prefixIcon: const Icon(Icons.storefront_outlined, size: 20),
+                        filled: true,
+                        fillColor: AppTheme.backgroundColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
+                        ),
                       ),
+                      validator: (v) => v?.isEmpty ?? true ? 'Company name is required' : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
-                      controller: _companyCtrl,
-                      decoration: const InputDecoration(hintText: 'Company / Shop Name'),
-                      validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
                       controller: _mobileCtrl,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(hintText: 'Mobile Number'),
-                      validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                      decoration: InputDecoration(
+                        hintText: 'Mobile Number',
+                        prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+                        filled: true,
+                        fillColor: AppTheme.backgroundColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return 'Mobile number is required';
+                        if (v.trim().replaceAll(RegExp(r'\D'), '').length < 10) {
+                          return 'Enter valid 10-digit mobile number';
+                        }
+                        return null;
+                      },
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     TextFormField(
                       controller: _requirementCtrl,
-                      maxLines: 2,
-                      decoration: const InputDecoration(hintText: 'Requirement Details (e.g. 1000 Roses daily)'),
-                      validator: (v) => v?.isEmpty ?? true ? 'Required' : null,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Requirement Details (e.g. 500 Loose Marigold & Rose sticks daily)',
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.only(bottom: 40),
+                          child: Icon(Icons.description_outlined, size: 20),
+                        ),
+                        filled: true,
+                        fillColor: AppTheme.backgroundColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: AppTheme.borderColor),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
+                        ),
+                      ),
+                      validator: (v) => v?.isEmpty ?? true ? 'Please enter your requirement details' : null,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
-                      child: ElevatedButton(
+                      height: 48,
+                      child: ElevatedButton.icon(
                         onPressed: _submitInquiry,
-                        child: Text('SUBMIT INQUIRY', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.send_rounded, size: 18),
+                        label: Text(
+                          'SUBMIT ON WHATSAPP',
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -429,6 +431,39 @@ class _WholesaleScreenState extends State<WholesaleScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOfferPoint(String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 2),
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(
+            color: Color(0xFFE8F5E9),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 14,
+            color: Color(0xFF2E7D32),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textPrimary,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -841,41 +841,46 @@ class _ProductListScreenState extends State<ProductListScreen> {
         titleSpacing: 0,
         title: Padding(
           padding: const EdgeInsets.only(right: 6),
-          child: Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F4F6),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE5E5EA), width: 1.0),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Icon(Icons.search_rounded, color: Colors.grey.shade600, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    style: GoogleFonts.inter(fontSize: 13, color: AppTheme.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Search flowers, hampers, cakes...',
-                      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 13),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
+          child: SizedBox(
+            height: 42,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              style: GoogleFonts.inter(fontSize: 13.5, color: AppTheme.textPrimary),
+              textAlignVertical: TextAlignVertical.center,
+              decoration: InputDecoration(
+                hintText: 'Search flowers, hampers, cakes...',
+                hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 13.5),
+                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF757575), size: 20),
+                prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close_rounded, color: AppTheme.textSecondary, size: 18),
+                        splashRadius: 18,
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                      )
+                    : null,
+                suffixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                filled: true,
+                fillColor: const Color(0xFFF4F4F6),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: Color(0xFFE5E5EA), width: 1.0),
                 ),
-                if (_searchController.text.isNotEmpty)
-                  GestureDetector(
-                    onTap: () {
-                      _searchController.clear();
-                      setState(() {});
-                    },
-                    child: const Icon(Icons.close_rounded, color: AppTheme.textSecondary, size: 16),
-                  ),
-              ],
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: Color(0xFFE5E5EA), width: 1.0),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: Color(0xFFD1D1D6), width: 1.2),
+                ),
+              ),
             ),
           ),
         ),

@@ -12,7 +12,6 @@ import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
-import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/order_success_screen.dart';
 
 class CustomOrdersScreen extends StatefulWidget {
@@ -155,7 +154,6 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
 
   /// Main entry point for submission - Requires login first
   void _handleSubmitTapped() {
-    final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
     final desc = _descriptionController.text.trim();
 
@@ -208,9 +206,7 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
         ? _deliveryAddressController.text.trim()
         : 'Direct Custom Floral Delivery';
 
-    final user = FirebaseAuth.instance.currentUser;
-    final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    final userId = user?.uid ?? (cartProvider.isLoggedIn ? cartProvider.userPhone : '');
+
 
     setState(() {
       _isSubmitting = true;
@@ -342,94 +338,31 @@ _Placed via Flower Studio Custom Studio_''';
 
   @override
   Widget build(BuildContext context) {
-    final cartProvider = Provider.of<CartProvider>(context);
-
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8F5), // Warm organic luxury cream background
+      backgroundColor: const Color(0xFFF7F7F8),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: Colors.black.withValues(alpha: 0.08),
-        centerTitle: false,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 20),
-          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.textPrimary),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            }
+          },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Custom Orders',
-              style: GoogleFonts.cinzel(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1E1E1E),
-                letterSpacing: 0.5,
-              ),
-            ),
-            Text(
-              'Bespoke florals, cakes & hampers',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          // Shopping Cart with Live Badge
-          GestureDetector(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const CartScreen()),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF4EBE8),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.shopping_bag_outlined,
-                      color: Color(0xFF8B1E3F),
-                      size: 20,
-                    ),
-                  ),
-                  if (cartProvider.items.isNotEmpty)
-                    Positioned(
-                      right: 2,
-                      top: 4,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFC00A2C),
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          cartProvider.items.length.toString(),
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+        title: Text(
+          'Custom Orders',
+          style: GoogleFonts.inter(
+            color: AppTheme.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(width: 6),
+        ),
+        actions: const [
+          SizedBox(width: 48),
         ],
       ),
       body: Column(
@@ -447,10 +380,10 @@ _Placed via Flower Studio Custom Studio_''';
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFFFE5EA)),
+                      border: Border.all(color: AppTheme.accentPink.withValues(alpha: 0.35)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF8B1E3F).withValues(alpha: 0.04),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.04),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
@@ -475,12 +408,12 @@ _Placed via Flower Studio Custom Studio_''';
                                 width: 88,
                                 height: 88,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0F3),
+                                  color: const Color(0xFFFFF0F5),
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: const Icon(
                                   Icons.local_florist_rounded,
-                                  color: Color(0xFFC00A2C),
+                                  color: AppTheme.primaryColor,
                                   size: 38,
                                 ),
                               );
@@ -496,11 +429,11 @@ _Placed via Flower Studio Custom Studio_''';
                             children: [
                               Text(
                                 'Crafted Just For You',
-                                style: GoogleFonts.cinzel(
+                                style: GoogleFonts.inter(
                                   fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF8B1E3F),
-                                  letterSpacing: 0.3,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
+                                  letterSpacing: 0.2,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -508,7 +441,7 @@ _Placed via Flower Studio Custom Studio_''';
                                 'Share your vision, color palette, or reference photos. Our floral artists will handcraft it with fresh blooms.',
                                 style: GoogleFonts.inter(
                                   fontSize: 11.5,
-                                  color: const Color(0xFF5C5C5C),
+                                  color: AppTheme.textSecondary,
                                   height: 1.35,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -535,7 +468,7 @@ _Placed via Flower Studio Custom Studio_''';
                         return ChoiceChip(
                           label: Text(cat),
                           selected: isSelected,
-                          selectedColor: const Color(0xFFC00A2C),
+                          selectedColor: AppTheme.primaryColor,
                           labelStyle: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -549,7 +482,7 @@ _Placed via Flower Studio Custom Studio_''';
                             borderRadius: BorderRadius.circular(12),
                             side: BorderSide(
                               color: isSelected
-                                  ? const Color(0xFFC00A2C)
+                                  ? AppTheme.primaryColor
                                   : Colors.grey.shade300,
                               width: isSelected ? 1.4 : 1.0,
                             ),
@@ -574,7 +507,7 @@ _Placed via Flower Studio Custom Studio_''';
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFFC00A2C),
+                        color: AppTheme.primaryColor,
                       ),
                     ),
                     child: SizedBox(
@@ -611,7 +544,7 @@ _Placed via Flower Studio Custom Studio_''';
                                     style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFFC00A2C),
+                                      color: AppTheme.primaryColor,
                                     ),
                                   ),
                                 ],
@@ -673,7 +606,7 @@ _Placed via Flower Studio Custom Studio_''';
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF0F3),
+                        color: const Color(0xFFFFF0F5),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFFFCDD2)),
                       ),
@@ -682,7 +615,7 @@ _Placed via Flower Studio Custom Studio_''';
                         style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFC00A2C),
+                          color: AppTheme.primaryColor,
                         ),
                       ),
                     ),
@@ -692,10 +625,10 @@ _Placed via Flower Studio Custom Studio_''';
                         // Budget Slider (500 to 5000)
                         SliderTheme(
                           data: SliderTheme.of(context).copyWith(
-                            activeTrackColor: const Color(0xFFC00A2C),
+                            activeTrackColor: AppTheme.primaryColor,
                             inactiveTrackColor: Colors.grey.shade200,
-                            thumbColor: const Color(0xFFC00A2C),
-                            overlayColor: const Color(0xFFC00A2C).withValues(alpha: 0.15),
+                            thumbColor: AppTheme.primaryColor,
+                            overlayColor: AppTheme.primaryColor.withValues(alpha: 0.15),
                             trackHeight: 4,
                             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
                           ),
@@ -719,7 +652,7 @@ _Placed via Flower Studio Custom Studio_''';
                             return ActionChip(
                               label: Text('₹${b.toInt()}'),
                               backgroundColor: isSelected
-                                  ? const Color(0xFFC00A2C)
+                                  ? AppTheme.primaryColor
                                   : Colors.white,
                               labelStyle: GoogleFonts.inter(
                                 fontSize: 12,
@@ -731,7 +664,7 @@ _Placed via Flower Studio Custom Studio_''';
                                 borderRadius: BorderRadius.circular(10),
                                 side: BorderSide(
                                   color: isSelected
-                                      ? const Color(0xFFC00A2C)
+                                      ? AppTheme.primaryColor
                                       : Colors.grey.shade300,
                                 ),
                               ),
@@ -819,7 +752,7 @@ _Placed via Flower Studio Custom Studio_''';
                                   style: GoogleFonts.inter(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFC00A2C),
+                                    color: AppTheme.primaryColor,
                                   ),
                                 ),
                               ],
@@ -838,7 +771,7 @@ _Placed via Flower Studio Custom Studio_''';
                             return ChoiceChip(
                               label: Text(slot),
                               selected: isSelected,
-                              selectedColor: const Color(0xFFC00A2C),
+                              selectedColor: AppTheme.primaryColor,
                               labelStyle: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -851,7 +784,7 @@ _Placed via Flower Studio Custom Studio_''';
                                 borderRadius: BorderRadius.circular(10),
                                 side: BorderSide(
                                   color: isSelected
-                                      ? const Color(0xFFC00A2C)
+                                      ? AppTheme.primaryColor
                                       : Colors.grey.shade300,
                                 ),
                               ),
@@ -894,7 +827,7 @@ _Placed via Flower Studio Custom Studio_''';
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFC00A2C), width: 1.5),
+                              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                             ),
                           ),
                         ),
@@ -919,7 +852,7 @@ _Placed via Flower Studio Custom Studio_''';
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFC00A2C), width: 1.5),
+                              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                             ),
                           ),
                         ),
@@ -945,7 +878,7 @@ _Placed via Flower Studio Custom Studio_''';
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFC00A2C), width: 1.5),
+                              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                             ),
                           ),
                         ),
@@ -971,7 +904,7 @@ _Placed via Flower Studio Custom Studio_''';
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: Color(0xFFC00A2C), width: 1.5),
+                              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                             ),
                           ),
                         ),
@@ -1005,7 +938,7 @@ _Placed via Flower Studio Custom Studio_''';
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _handleSubmitTapped,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFC00A2C),
+                    backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -1095,7 +1028,7 @@ _Placed via Flower Studio Custom Studio_''';
                 width: 24,
                 height: 24,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFFFF0F3),
+                  color: Color(0xFFFFF0F5),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -1104,7 +1037,7 @@ _Placed via Flower Studio Custom Studio_''';
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFFC00A2C),
+                      color: AppTheme.primaryColor,
                     ),
                   ),
                 ),
@@ -1132,7 +1065,7 @@ _Placed via Flower Studio Custom Studio_''';
                   ],
                 ),
               ),
-              if (trailing != null) trailing,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 14),

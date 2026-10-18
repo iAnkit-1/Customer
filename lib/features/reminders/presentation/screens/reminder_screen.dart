@@ -7,11 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
+import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 
 class ReminderScreen extends StatefulWidget {
   final VoidCallback? onShopRequested;
+  final VoidCallback? onHomeRequested;
 
-  const ReminderScreen({super.key, this.onShopRequested});
+  const ReminderScreen({super.key, this.onShopRequested, this.onHomeRequested});
 
   @override
   State<ReminderScreen> createState() => _ReminderScreenState();
@@ -249,23 +251,41 @@ class _ReminderScreenState extends State<ReminderScreen> {
     }
   }
 
+  void _handleBack() {
+    if (widget.onHomeRequested != null) {
+      widget.onHomeRequested!();
+      return;
+    }
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen(initialIndex: 0)),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        centerTitle: true,
-        automaticallyImplyLeading: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.textPrimary),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            }
-          },
-        ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8F9FB),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0.5,
+          centerTitle: true,
+          automaticallyImplyLeading: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.textPrimary),
+            onPressed: _handleBack,
+          ),
         title: Text(
           'Reminders',
           style: GoogleFonts.inter(
@@ -297,8 +317,9 @@ class _ReminderScreenState extends State<ReminderScreen> {
           child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildEmptyState() {
     return ListView(

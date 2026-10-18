@@ -130,9 +130,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
                 ReminderScreen(
                   onShopRequested: () => _onTabTapped(1),
+                  onHomeRequested: () => _onTabTapped(0),
                 ),
                 MyOrdersScreen(
                   onExploreRequested: () => _onTabTapped(0),
+                  onHomeRequested: () => _onTabTapped(0),
                 ),
                 AccountScreen(
                   onSwitchToReminders: () => _onTabTapped(2),
