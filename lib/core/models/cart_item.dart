@@ -156,8 +156,13 @@ class CartProvider extends ChangeNotifier {
   String _recipientName = '';
   String _recipientPhone = '';
   String _deliveryAddress = '';
+  double? _deliveryLatitude;
+  double? _deliveryLongitude;
   String _selectedPincode = '';
   String _selectedCity = '';
+
+  double? get deliveryLatitude => _deliveryLatitude;
+  double? get deliveryLongitude => _deliveryLongitude;
 
   // Greeting Card properties
   String? _selectedCardName;
@@ -261,10 +266,14 @@ class CartProvider extends ChangeNotifier {
     required String name,
     required String phone,
     required String address,
+    double? latitude,
+    double? longitude,
   }) {
     _recipientName = name;
     _recipientPhone = phone;
     _deliveryAddress = address;
+    _deliveryLatitude = latitude;
+    _deliveryLongitude = longitude;
     notifyListeners();
   }
 

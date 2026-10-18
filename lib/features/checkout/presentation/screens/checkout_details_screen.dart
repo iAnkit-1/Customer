@@ -336,7 +336,7 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
 
         if (isAllEmpty) {
           throw Exception(
-            'GPS position retrieved (${locationData.latitude.toStringAsFixed(4)}, ${locationData.longitude.toStringAsFixed(4)}), but street address components could not be resolved automatically. Please enter your address details manually.',
+            'GPS location retrieved, but street address components could not be resolved automatically. Please enter your address details manually.',
           );
         }
 
@@ -451,6 +451,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
           name: _selectedAddress!.name,
           phone: formattedPhone,
           address: _selectedAddress!.fullAddress,
+          latitude: _selectedAddress!.latitude,
+          longitude: _selectedAddress!.longitude,
         );
 
         if (!mounted) return;
@@ -466,6 +468,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               recipientName: _selectedAddress!.name,
               recipientPhone: formattedPhone,
               deliveryAddress: _selectedAddress!.fullAddress,
+              latitude: _selectedAddress!.latitude,
+              longitude: _selectedAddress!.longitude,
               giftMessage: cart.selectedCardName != null
                   ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
                   : cart.giftMessage,
@@ -544,6 +548,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
           name: recipientName,
           phone: recipientPhone.startsWith('+91') ? recipientPhone : '+91 $recipientPhone',
           address: formattedAddress,
+          latitude: _latitude,
+          longitude: _longitude,
         );
 
         if (!mounted) return;
@@ -559,6 +565,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
               recipientName: recipientName,
               recipientPhone: recipientPhone,
               deliveryAddress: formattedAddress,
+              latitude: _latitude,
+              longitude: _longitude,
               giftMessage: cart.selectedCardName != null
                   ? '${cart.selectedCardName}: "${cart.selectedCardMessage}"'
                   : cart.giftMessage,

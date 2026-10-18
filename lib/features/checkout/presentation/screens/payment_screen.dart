@@ -23,6 +23,8 @@ class PaymentScreen extends StatefulWidget {
   final String recipientName;
   final String recipientPhone;
   final String deliveryAddress;
+  final double? latitude;
+  final double? longitude;
   final String giftMessage;
   final List<CartItem> cartItems;
 
@@ -35,6 +37,8 @@ class PaymentScreen extends StatefulWidget {
     required this.recipientName,
     required this.recipientPhone,
     required this.deliveryAddress,
+    this.latitude,
+    this.longitude,
     required this.giftMessage,
     required this.cartItems,
   });
@@ -250,10 +254,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         }
       }
 
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
       final user = FirebaseAuth.instance.currentUser;
       final prefs = await SharedPreferences.getInstance();
       final String userPhone = prefs.getString('user_phone') ?? user?.phoneNumber ?? '';
-      final cartProvider = Provider.of<CartProvider>(context, listen: false);
+
+      final double? deliveryLat = widget.latitude ?? prefs.getDouble('delivery_lat') ?? cartProvider.deliveryLatitude;
+      final double? deliveryLng = widget.longitude ?? prefs.getDouble('delivery_lng') ?? cartProvider.deliveryLongitude;
 
       // Call backend order creation API
       final orderRes = await ApiService.createOrder(
@@ -262,6 +269,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         recipientName: widget.recipientName,
         recipientPhone: widget.recipientPhone,
         deliveryAddress: widget.deliveryAddress,
+        latitude: deliveryLat,
+        longitude: deliveryLng,
         giftMessage: widget.giftMessage,
         items: itemsPayload,
         itemsSubtotalListing: itemsSubtotalListingVal,
