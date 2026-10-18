@@ -177,11 +177,15 @@ class Product {
   bool get isSameDayDelivery => tags.any((t) => t.trim().toLowerCase().replaceAll(' ', '') == 'samedaydelivery');
   bool get isFeatured => tags.any((t) {
     final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
-    return clean == 'featured';
+    return clean == 'featured' || clean.contains('featured');
   });
   bool get isBestSeller => tags.any((t) {
     final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
-    return clean == 'bestseller' || clean == 'bestsellers';
+    return clean == 'bestseller' || clean == 'bestsellers' || clean.contains('bestseller');
+  });
+  bool get isPremium => tags.any((t) {
+    final clean = t.trim().toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
+    return clean == 'premium' || clean == 'luxury' || clean.contains('premium');
   });
   String get deliverySpeedText => isSameDayDelivery ? '60 Min Delivery' : 'Standard Delivery';
   int get discountPercent => discountPercentage.round();

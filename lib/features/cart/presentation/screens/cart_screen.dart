@@ -17,24 +17,36 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  static List<Map<String, dynamic>>? _cachedGreetingCardMaps;
+
   final Map<int, TextEditingController> _cakeMessageControllers = {};
   final TextEditingController _couponCodeController = TextEditingController();
-  bool _isLoadingCards = true;
+  late bool _isLoadingCards;
   bool _isApplyingCoupon = false;
   String? _couponFeedbackMessage;
   bool _isCouponSuccess = false;
 
-  List<Map<String, dynamic>> _allGreetingCards = [];
+  late List<Map<String, dynamic>> _allGreetingCards;
 
   @override
   void initState() {
     super.initState();
-    _loadGreetingCards();
+    if (_cachedGreetingCardMaps != null && _cachedGreetingCardMaps!.isNotEmpty) {
+      _allGreetingCards = List.from(_cachedGreetingCardMaps!);
+      _isLoadingCards = false;
+    } else {
+      _allGreetingCards = [];
+      _isLoadingCards = true;
+      _loadGreetingCards();
+    }
   }
 
-  Future<void> _loadGreetingCards() async {
+  Future<void> _loadGreetingCards({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedGreetingCardMaps != null && _cachedGreetingCardMaps!.isNotEmpty) {
+      return;
+    }
     try {
-      final cards = await ApiService.fetchGreetingCards();
+      final cards = await ApiService.fetchGreetingCards(forceRefresh: forceRefresh);
       if (!mounted) return;
 
       final List<Map<String, dynamic>> fetched = [];
@@ -49,10 +61,13 @@ class _CartScreenState extends State<CartScreen> {
         });
       }
 
-      setState(() {
-        _allGreetingCards = fetched;
-        _isLoadingCards = false;
-      });
+      _cachedGreetingCardMaps = fetched;
+      if (mounted) {
+        setState(() {
+          _allGreetingCards = fetched;
+          _isLoadingCards = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -408,10 +423,32 @@ class _CartScreenState extends State<CartScreen> {
                                 () => TextEditingController(text: item.cakeMessage ?? ''),
                               );
 
-                              final String category = item.product.category.toLowerCase();
-                              final String subCat = item.product.subCategory.toLowerCase();
-                              final String title = item.product.title.toLowerCase();
-                              final bool isCakeProduct = category.contains('cake') || subCat.contains('cake') || title.contains('cake');
+                              final String category = item.product.category.toLowerCase().trim();
+                              final String subCat = item.product.subCategory.toLowerCase().trim();
+                              final String title = item.product.title.toLowerCase().trim();
+
+                              final bool isAccessoryOrTopper =
+                                  category == 'cake accessories' ||
+                                  category == 'cake topper' ||
+                                  category == 'cake toppers' ||
+                                  category.contains('topper') ||
+                                  category.contains('accessor') ||
+                                  subCat.contains('topper') ||
+                                  subCat.contains('accessor') ||
+                                  title.contains('topper') ||
+                                  title.contains('accessory') ||
+                                  title.contains('accessories') ||
+                                  category.contains('card') ||
+                                  subCat.contains('card') ||
+                                  category.contains('party') ||
+                                  subCat.contains('party');
+
+                              final bool isCakeProduct = !isAccessoryOrTopper &&
+                                  (category == 'cake' ||
+                                   category == 'cakes' ||
+                                   category.contains('cake') ||
+                                   subCat.contains('cake') ||
+                                   title.contains('cake'));
 
                               final double itemDiscountPercent = item.product.mrp > item.product.salePrice
                                   ? (((item.product.mrp - item.product.salePrice) / item.product.mrp) * 100)
@@ -1268,15 +1305,9 @@ class _CartScreenState extends State<CartScreen> {
 
         // Cards Row
         SizedBox(
-          height: 195,
+          height: 216,
           child: _isLoadingCards
-              ? const Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF7B52AB)),
-                  ),
-                )
+              ? const _GreetingCardShimmerLoading()
               : _allGreetingCards.isEmpty
                   ? Center(
                       child: Text(
@@ -1295,11 +1326,11 @@ class _CartScreenState extends State<CartScreen> {
                         final isFree = (card['price'] as double? ?? 0.0) == 0.0;
 
                         return Padding(
-                          padding: const EdgeInsets.only(right: 12.0),
+                          padding: const EdgeInsets.only(right: 14.0),
                           child: GestureDetector(
                             onTap: () => _showGreetingCardBottomSheet(context, card),
                             child: SizedBox(
-                              width: 116,
+                              width: 150,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -1309,14 +1340,21 @@ class _CartScreenState extends State<CartScreen> {
                                       children: [
                                         Container(
                                           decoration: BoxDecoration(
-                                            color: Colors.grey.shade100,
-                                            borderRadius: BorderRadius.circular(8),
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(10),
                                             border: Border.all(color: Colors.grey.shade200),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(alpha: 0.03),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
                                           ),
                                           alignment: Alignment.center,
                                           child: hasImage
                                               ? ClipRRect(
-                                                  borderRadius: BorderRadius.circular(8),
+                                                  borderRadius: BorderRadius.circular(9),
                                                   child: AppCachedImage(
                                                     imageUrl: cardImage,
                                                     fit: BoxFit.cover,
@@ -1327,14 +1365,14 @@ class _CartScreenState extends State<CartScreen> {
                                               : Column(
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
-                                                    const Icon(Icons.article_outlined, color: Color(0xFF7B52AB), size: 26),
+                                                    const Icon(Icons.article_outlined, color: Color(0xFF7B52AB), size: 28),
                                                     const SizedBox(height: 4),
                                                     Text(
                                                       'Greeting\nCard',
                                                       textAlign: TextAlign.center,
                                                       style: GoogleFonts.inter(
                                                         fontWeight: FontWeight.bold,
-                                                        fontSize: 11,
+                                                        fontSize: 12,
                                                         color: const Color(0xFF7B52AB),
                                                       ),
                                                     ),
@@ -1357,41 +1395,42 @@ class _CartScreenState extends State<CartScreen> {
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 8),
                                   // Label
                                   Text(
                                     card['name'] ?? '',
-                                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black87),
+                                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black87),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 4),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
                                       Text(
                                         isFree ? 'FREE' : '₹${(card['price'] as double? ?? 0.0).toStringAsFixed(0)}',
                                         style: GoogleFonts.inter(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                           color: isFree ? Colors.green.shade600 : AppTheme.errorColor,
                                         ),
                                       ),
                                       SizedBox(
-                                        height: 24,
+                                        height: 26,
                                         child: ElevatedButton(
                                           onPressed: () => _showGreetingCardBottomSheet(context, card),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: isFree ? const Color(0xFF7B52AB) : AppTheme.errorColor,
                                             foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                             elevation: 0,
                                           ),
                                           child: Text(
                                             '+ ADD',
                                             style: GoogleFonts.inter(
-                                              fontSize: 9.5,
+                                              fontSize: 10,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -1957,3 +1996,121 @@ class _GreetingCardModalState extends State<_GreetingCardModal> {
     );
   }
 }
+
+/// Shimmer card loading animation mimicking portrait greeting cards
+class _GreetingCardShimmerLoading extends StatefulWidget {
+  const _GreetingCardShimmerLoading();
+
+  @override
+  State<_GreetingCardShimmerLoading> createState() => _GreetingCardShimmerLoadingState();
+}
+
+class _GreetingCardShimmerLoadingState extends State<_GreetingCardShimmerLoading>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animController,
+      builder: (context, child) {
+        final shimmerGradient = LinearGradient(
+          colors: const [
+            Color(0xFFEEEEEE),
+            Color(0xFFF8F8F8),
+            Color(0xFFEEEEEE),
+          ],
+          stops: const [0.1, 0.5, 0.9],
+          begin: Alignment(-1.2 + (_animController.value * 2.4), -0.2),
+          end: Alignment(1.2 + (_animController.value * 2.4), 0.2),
+        );
+
+        return ListView.builder(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: 4,
+          itemBuilder: (context, index) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 14.0),
+              child: SizedBox(
+                width: 150,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Card image mockup skeleton
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: shimmerGradient,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.card_giftcard_rounded,
+                            color: Colors.grey.shade300,
+                            size: 32,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Title skeleton
+                    Container(
+                      height: 11,
+                      width: 95,
+                      decoration: BoxDecoration(
+                        gradient: shimmerGradient,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // Price + Button skeleton row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          height: 12,
+                          width: 42,
+                          decoration: BoxDecoration(
+                            gradient: shimmerGradient,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                        Container(
+                          height: 24,
+                          width: 52,
+                          decoration: BoxDecoration(
+                            gradient: shimmerGradient,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+

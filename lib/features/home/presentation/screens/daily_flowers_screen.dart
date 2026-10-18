@@ -8,6 +8,7 @@ import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/subscription_details_screen.dart';
+import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 
 class DailyFlowersScreen extends StatefulWidget {
   final String? initialPlanId;
@@ -27,37 +28,59 @@ class DailyFlowersScreen extends StatefulWidget {
 }
 
 class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
-  List<SubscriptionPlan> _plans = [];
-  bool _isLoading = true;
+  static List<SubscriptionPlan>? _cachedPlans;
+
+  late List<SubscriptionPlan> _plans;
+  late bool _isLoading;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadSubscriptionPlans();
+    if (_cachedPlans != null && _cachedPlans!.isNotEmpty) {
+      _plans = List.from(_cachedPlans!);
+      _isLoading = false;
+    } else {
+      _plans = [];
+      _isLoading = true;
+      _loadSubscriptionPlans();
+    }
   }
 
-  Future<void> _loadSubscriptionPlans() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  Future<void> _loadSubscriptionPlans({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedPlans != null && _cachedPlans!.isNotEmpty) {
+      return;
+    }
+
+    if (_plans.isEmpty) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
-      final rawPlans = await ApiService.fetchSubscriptionPlans();
+      final rawPlans = await ApiService.fetchSubscriptionPlans(forceRefresh: forceRefresh);
       final plans = rawPlans.map((json) => SubscriptionPlan.fromJson(json)).toList();
+
+      if (plans.isNotEmpty) {
+        _cachedPlans = plans;
+      }
 
       if (mounted) {
         setState(() {
           _plans = plans;
           _isLoading = false;
+          _errorMessage = null;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Unable to load subscription plans. Please try again.';
+          if (_plans.isEmpty) {
+            _errorMessage = 'Unable to load subscription plans. Please try again.';
+          }
         });
       }
     }
@@ -130,25 +153,7 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(
-              color: AppTheme.primaryColor,
-              strokeWidth: 2.5,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Loading daily flower subscriptions...',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      );
+      return const _DailySubscriptionShimmerLoading();
     }
 
     if (_errorMessage != null) {
@@ -167,7 +172,7 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-                onPressed: _loadSubscriptionPlans,
+                onPressed: () => _loadSubscriptionPlans(forceRefresh: true),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Try Again'),
                 style: ElevatedButton.styleFrom(
@@ -224,15 +229,28 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: _loadSubscriptionPlans,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Refresh'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryColor,
-                  side: const BorderSide(color: AppTheme.primaryColor),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const ProductListScreen(
+                        category: 'gift',
+                        categoryDisplayName: 'All Gifts',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.explore_outlined, size: 18),
+                label: Text(
+                  'Explore Items',
+                  style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+                  elevation: 0,
                 ),
               ),
             ],
@@ -242,7 +260,7 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: _loadSubscriptionPlans,
+      onRefresh: () => _loadSubscriptionPlans(forceRefresh: true),
       color: AppTheme.primaryColor,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -469,6 +487,189 @@ class _DailyFlowersScreenState extends State<DailyFlowersScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Shimmer loading animation matching daily flower subscription cards
+class _DailySubscriptionShimmerLoading extends StatefulWidget {
+  const _DailySubscriptionShimmerLoading();
+
+  @override
+  State<_DailySubscriptionShimmerLoading> createState() => _DailySubscriptionShimmerLoadingState();
+}
+
+class _DailySubscriptionShimmerLoadingState extends State<_DailySubscriptionShimmerLoading>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animController,
+      builder: (context, child) {
+        final shimmerGradient = LinearGradient(
+          colors: const [
+            Color(0xFFEEEEEE),
+            Color(0xFFF8F8F8),
+            Color(0xFFEEEEEE),
+          ],
+          stops: const [0.1, 0.5, 0.9],
+          begin: Alignment(-1.2 + (_animController.value * 2.4), -0.2),
+          end: Alignment(1.2 + (_animController.value * 2.4), 0.2),
+        );
+
+        return ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+          itemCount: 3,
+          itemBuilder: (context, index) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFEEEEEE)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Thumbnail skeleton
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            gradient: shimmerGradient,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Center(
+                            child: Icon(Icons.local_florist_rounded, color: Colors.white, size: 28),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+
+                        // Title & Meta skeleton
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      height: 15,
+                                      decoration: BoxDecoration(
+                                        gradient: shimmerGradient,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    width: 52,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      gradient: shimmerGradient,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                height: 11,
+                                width: 140,
+                                decoration: BoxDecoration(
+                                  gradient: shimmerGradient,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Container(
+                                    height: 18,
+                                    width: 70,
+                                    decoration: BoxDecoration(
+                                      gradient: shimmerGradient,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    height: 14,
+                                    width: 45,
+                                    decoration: BoxDecoration(
+                                      gradient: shimmerGradient,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, color: Color(0xFFF5F5F5)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          height: 12,
+                          width: 110,
+                          decoration: BoxDecoration(
+                            gradient: shimmerGradient,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                        Container(
+                          height: 12,
+                          width: 75,
+                          decoration: BoxDecoration(
+                            gradient: shimmerGradient,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

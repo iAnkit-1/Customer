@@ -565,7 +565,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               p.category.toLowerCase() ==
                   product.category.toLowerCase(),
         )
-        .take(4)
+        .take(8)
         .toList();
 
     final similarProducts =
@@ -573,7 +573,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ? sameCategoryProducts
             : _allDbProducts
                 .where((p) => p.id != product.id)
-                .take(4)
+                .take(8)
                 .toList();
 
     final recommendedProducts = _allDbProducts
@@ -582,7 +582,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               p.id != product.id &&
               !similarProducts.contains(p),
         )
-        .take(4)
+        .take(8)
         .toList();
 
     final topPadding =
@@ -1488,19 +1488,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           color:
                               AppTheme.textSecondary,
                           height: 1.4,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      Text(
-                        'Read more',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight:
-                              FontWeight.bold,
-                          color:
-                              AppTheme.primaryColor,
                         ),
                       ),
                     ],

@@ -385,12 +385,24 @@ class ApiService {
 
   static List<Product>? _cachedProducts;
   static Future<List<Product>>? _pendingFetchFuture;
+  static List<Product>? _cachedGreetingCards;
+  static List<Map<String, dynamic>>? _cachedSubscriptionPlans;
 
   static List<Product>? get cachedProducts => _cachedProducts;
+  static List<Product>? get cachedGreetingCards => _cachedGreetingCards;
+  static List<Map<String, dynamic>>? get cachedSubscriptionPlans => _cachedSubscriptionPlans;
 
   static void invalidateProductsCache() {
     _cachedProducts = null;
     _pendingFetchFuture = null;
+  }
+
+  static void invalidateGreetingCardsCache() {
+    _cachedGreetingCards = null;
+  }
+
+  static void invalidateSubscriptionPlansCache() {
+    _cachedSubscriptionPlans = null;
   }
 
   /// Create order on Backend
@@ -728,8 +740,12 @@ class ApiService {
     return false;
   }
 
-  /// Fetches greeting card items from the dedicated backend API endpoint.
-  static Future<List<Product>> fetchGreetingCards() async {
+  /// Fetches greeting card items from the dedicated backend API endpoint with caching.
+  static Future<List<Product>> fetchGreetingCards({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedGreetingCards != null && _cachedGreetingCards!.isNotEmpty) {
+      return _cachedGreetingCards!;
+    }
+
     final url = Uri.parse('$baseUrl/products/greeting-cards');
     try {
       final response = await http.get(url).timeout(const Duration(seconds: 10));
@@ -740,6 +756,7 @@ class ApiService {
             .map((item) => Product.fromMap(item as Map<String, dynamic>))
             .toList();
         if (parsed.isNotEmpty) {
+          _cachedGreetingCards = parsed;
           return parsed;
         }
       }
@@ -748,8 +765,8 @@ class ApiService {
     }
 
     // Fallback: Filter from all products
-    final all = await fetchProductsFromDb();
-    return all.where((p) {
+    final all = await fetchProductsFromDb(forceRefresh: forceRefresh);
+    final filtered = all.where((p) {
       final cat = p.category.toLowerCase().trim();
       final subCat = p.subCategory.toLowerCase().trim();
       final title = p.title.toLowerCase().trim();
@@ -762,6 +779,11 @@ class ApiService {
           tags.contains('card') ||
           title.contains('card');
     }).toList();
+
+    if (filtered.isNotEmpty) {
+      _cachedGreetingCards = filtered;
+    }
+    return filtered;
   }
 
   /// Fetches celebration category items (cake topper, cake accessories, party specials, gift) from the dedicated backend API endpoint.
@@ -1222,21 +1244,29 @@ class ApiService {
     return null;
   }
 
-  /// Fetch All Active Daily Flower Subscription Plans
-  static Future<List<Map<String, dynamic>>> fetchSubscriptionPlans() async {
+  /// Fetch All Active Daily Flower Subscription Plans (with in-memory caching)
+  static Future<List<Map<String, dynamic>>> fetchSubscriptionPlans({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedSubscriptionPlans != null && _cachedSubscriptionPlans!.isNotEmpty) {
+      return _cachedSubscriptionPlans!;
+    }
+
     final uri = Uri.parse('$baseUrl/subscriptions/plans');
     try {
       final response = await http.get(uri).timeout(const Duration(seconds: 12));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['success'] == true && data['plans'] is List) {
-          return List<Map<String, dynamic>>.from(data['plans']);
+          final list = List<Map<String, dynamic>>.from(data['plans']);
+          if (list.isNotEmpty) {
+            _cachedSubscriptionPlans = list;
+          }
+          return list;
         }
       }
     } catch (e) {
       debugPrint('[ApiService] fetchSubscriptionPlans error: $e');
     }
-    return [];
+    return _cachedSubscriptionPlans ?? [];
   }
 
   /// Create Razorpay Order for Subscription (Online Payment Only)

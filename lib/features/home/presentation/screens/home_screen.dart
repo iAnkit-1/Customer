@@ -11,6 +11,9 @@ import 'package:flower_studio/features/products/presentation/screens/product_lis
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/account_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/favorites_screen.dart';
+import 'package:flower_studio/features/products/presentation/screens/featured_items_screen.dart';
+import 'package:flower_studio/features/products/presentation/screens/best_sellers_screen.dart';
+import 'package:flower_studio/features/products/presentation/screens/premium_items_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
 import 'package:flower_studio/features/home/presentation/widgets/interactive_promo_sections.dart';
@@ -1157,7 +1160,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       p.category.toLowerCase().contains('jewel'))
         .toList();
 
-    // 8. Gift: 'gift'
+    // 8. Pooja flowers: 'pooja' (fetched from backend API)
+    final poojaProducts = displayProducts
+        .where((p) => p.category.toLowerCase() == 'pooja' ||
+                      p.category.toLowerCase().contains('pooja'))
+        .toList();
+
+    // 9. Gift: 'gift'
     final giftProducts = displayProducts
         .where((p) => p.category.toLowerCase() == 'gift' ||
                       p.category.toLowerCase() == 'gifts' ||
@@ -1166,6 +1175,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final featuredProducts = displayProducts.where((p) => p.isFeatured).toList();
     final bestSellers = displayProducts.where((p) => p.isBestSeller).toList();
+    final premiumProducts = displayProducts.where((p) => p.isPremium).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -1553,10 +1563,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   onViewAll: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => const ProductListScreen(
-                          category: 'All',
-                          categoryDisplayName: 'Featured Products',
-                          filterTag: 'Featured',
+                        builder: (context) => FeaturedItemsScreen(
+                          initialProducts: featuredProducts,
                         ),
                       ),
                     );
@@ -1580,10 +1588,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   onViewAll: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => const ProductListScreen(
-                          category: 'All',
-                          categoryDisplayName: 'Best Sellers',
-                          filterTag: 'Best Seller',
+                        builder: (context) => BestSellersScreen(
+                          initialProducts: bestSellers,
                         ),
                       ),
                     );
@@ -1598,6 +1604,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
 
+              // Premium Items (Between Best Sellers and Fresh Flowers)
+              if (_isLoadingProducts || premiumProducts.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildSectionHeader(
+                  'Premium Items',
+                  subtitle: 'Exclusive artisanal blooms & bespoke luxury creations',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => PremiumItemsScreen(
+                          initialProducts: premiumProducts,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  premiumProducts,
+                  categoryKey: 'All',
+                  categoryDisplayName: 'Premium Items',
+                  categoryIcon: Icons.diamond_rounded,
+                  demoTagline: 'Curating premium collections...',
+                ),
+              ],
+
               // ═══════════════════════════════════════════════════════════════
               // HOME SCREEN CATEGORY SECTIONS (Exact match with Demo UI fallback):
               // 1. Fresh Flowers ('flower')
@@ -1607,9 +1638,10 @@ class _HomeScreenState extends State<HomeScreen> {
               // 5. Combo Packs ('combo pack')
               // 6. Plants & Greenery ('plants')
               // 7. Floral Jewellery ('jewellery')
-              // 8. Gifts & Keepsakes ('gift')
-              // 9. Daily Flowers (Subscription Model)
-              // 10. Custom Orders (Interactive Studio)
+              // 8. Pooja Flowers ('pooja')
+              // 9. Gifts & Keepsakes ('gift')
+              // 10. Daily Flowers (Subscription Model)
+              // 11. Custom Orders (Interactive Studio)
               // ═══════════════════════════════════════════════════════════════
 
               // 1. Fresh Flowers
@@ -1780,7 +1812,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 demoTagline: 'Handcrafted floral jewellery coming soon...',
               ),
 
-              // 8. Gifts & Keepsakes
+              // 8. Pooja Flowers (Fetched directly from backend API)
+              const SizedBox(height: 14),
+              _buildSectionHeader(
+                'Pooja Flowers',
+                subtitle: 'Get pooja flowers at your doorsteps',
+                onViewAll: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const ProductListScreen(
+                        category: 'pooja',
+                        categoryDisplayName: 'Pooja Flowers',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _buildHorizontalProductList(
+                poojaProducts,
+                categoryKey: 'pooja',
+                categoryDisplayName: 'Pooja Flowers',
+                categoryIcon: Icons.spa_rounded,
+                demoTagline: 'Fresh sacred pooja flowers coming soon...',
+              ),
+
+              // 9. Gifts & Keepsakes
               const SizedBox(height: 14),
               _buildSectionHeader(
                 'Gifts & Keepsakes',

@@ -153,7 +153,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Your saved items. Express 60-min delivery available in Tricity!',
+                            'Your saved items. Express delivery available in Tricity!',
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,

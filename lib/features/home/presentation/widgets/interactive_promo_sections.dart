@@ -431,7 +431,7 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
                     Row(
                       children: [
                         Text(
-                          'CUSTOM & BESPOKE',
+                          'Want your custom order?',
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
@@ -440,21 +440,6 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6A11CB),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'MADE FOR YOU',
-                            style: GoogleFonts.inter(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 2),
