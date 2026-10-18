@@ -140,7 +140,7 @@ class TermsConditionsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Center(
               child: Text(
-                'Questions regarding terms? Contact ankitsaini5.in@gmail.com',
+                'Questions regarding terms? Contact flowerstudiobypushpraj@gmail.com',
                 style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600),
                 textAlign: TextAlign.center,
               ),

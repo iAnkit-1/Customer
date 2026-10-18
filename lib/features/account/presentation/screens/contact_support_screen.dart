@@ -34,7 +34,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
   }
 
   void _launchEmail() {
-    _launchUrl("mailto:ankitsaini5.in@gmail.com?subject=Customer%20Support%20Enquiry");
+    _launchUrl("mailto:flowerstudiobypushpraj@gmail.com?subject=Customer%20Support%20Enquiry");
   }
 
   void _launchWebsite() {
@@ -129,8 +129,8 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             _buildContactTile(
               icon: Icons.chat_rounded,
               iconBgColor: const Color(0xFF25D366),
-              title: 'WhatsApp Chat (Fastest)',
-              subtitle: '+91 93354 01435 • 24x7 Active Support',
+              title: 'WhatsApp Chat',
+              subtitle: '+91 93354 01435 • Active Support',
               actionLabel: 'Chat Now',
               onTap: _launchWhatsApp,
             ),
@@ -140,7 +140,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               icon: Icons.phone_in_talk_rounded,
               iconBgColor: const Color(0xFF007AFF),
               title: 'Customer Care Call',
-              subtitle: '+91 93354 01435 (9:00 AM - 10:00 PM IST)',
+              subtitle: '+91 93354 01435 (9:00 AM - 05:00 PM IST)',
               actionLabel: 'Call Us',
               onTap: _launchPhone,
             ),
@@ -150,7 +150,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
               icon: Icons.email_rounded,
               iconBgColor: const Color(0xFFFF9500),
               title: 'Official Email',
-              subtitle: 'ankitsaini5.in@gmail.com',
+              subtitle: 'flowerstudiobypushpraj@gmail.com',
               actionLabel: 'Send Mail',
               onTap: _launchEmail,
             ),

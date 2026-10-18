@@ -389,24 +389,66 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                   right: 6,
                   child: Builder(
                     builder: (context) {
-                      final int maxStock = item.stock > 0 ? item.stock.toInt() : 999999;
-                      final bool canAdd = item.stock > 0 ? (qty < maxStock) : true;
-                      final bool isOutOfStock = item.stock <= 0;
+                      final bool isNotify = item.isNotifyOnly;
+                      final int maxStock = item.stock > 0 ? item.stock.toInt() : 0;
+                      final bool canAdd = item.isAvailableForPurchase && (qty < maxStock);
 
-                      if (qty == 0) {
+                      // Priority rule: if availability is 'out of stock' / 'request order' or stock is 0,
+                      // show green 'Notify' badge instead of 'OUT', disabling add +, - buttons
+                      if (isNotify) {
                         return GestureDetector(
-                          onTap: isOutOfStock
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _selectedAddonQuantities[item.id] = 1;
-                                    _selectedAddonProducts[item.id] = item;
-                                  });
-                                },
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '${item.title} is currently unavailable for direct add-on. Open product details to get notified! 🔔',
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                                ),
+                                backgroundColor: const Color(0xFF16A34A),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
+                              color: const Color(0xFF16A34A),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x4016A34A), blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 12),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Notify',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (qty == 0) {
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedAddonQuantities[item.id] = 1;
+                              _selectedAddonProducts[item.id] = item;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor,
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
@@ -415,10 +457,10 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(isOutOfStock ? Icons.block : Icons.add, color: Colors.white, size: 12),
+                                const Icon(Icons.add, color: Colors.white, size: 12),
                                 const SizedBox(width: 2),
                                 Text(
-                                  isOutOfStock ? 'OUT' : 'ADD',
+                                  'ADD',
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,

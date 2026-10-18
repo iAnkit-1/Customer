@@ -527,7 +527,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         ),
                         _buildEnquiryRow(
                           icon: Icons.celebration_outlined,
-                          title: 'Birthday/ Wedding Decor',
+                          title: 'Wedding Decor',
                           onTap: () {
                             Navigator.push(
                               context,
@@ -554,7 +554,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               builder: (context) => AlertDialog(
                                 title: const Text('Become A Partner'),
                                 content: const Text(
-                                  'Join our florist partner network! We deliver orders in 100+ cities. Connect via WhatsApp or Email to register your nursery or flower shop.',
+                                  'Join our florist partner network! We deliver orders in Tricity. Connect via WhatsApp or Email to register your flower shop.',
                                   style: TextStyle(height: 1.4),
                                 ),
                                 actions: [

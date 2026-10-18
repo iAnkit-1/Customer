@@ -631,6 +631,103 @@ class ApiService {
     }
   }
 
+  /// Fetches a single product directly from backend API by ID.
+  /// Always returns fresh data directly from server (bypassing stale caches).
+  static Future<Product?> fetchProductById(String id) async {
+    if (id.trim().isEmpty) return null;
+    final url = Uri.parse('$baseUrl/products/${id.trim()}');
+    try {
+      final response = await http.get(url).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['product'] != null && data['product'] is Map<String, dynamic>) {
+          final prod = Product.fromMap(data['product'] as Map<String, dynamic>, id.trim());
+          if (_cachedProducts != null) {
+            final idx = _cachedProducts!.indexWhere((p) => p.id == prod.id);
+            if (idx >= 0) {
+              _cachedProducts![idx] = prod;
+            }
+          }
+          return prod;
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchProductById notice: $e');
+    }
+    return null;
+  }
+
+  /// Submits a "Notify Me" request for an out-of-stock or request-order product.
+  static Future<Map<String, dynamic>> submitNotifyRequest({
+    required String productId,
+    required String customerName,
+    required String customerPhone,
+    String? customerEmail,
+    String? userId,
+    String? productTitle,
+    String? productImage,
+    String? category,
+    String? subCategory,
+    double? price,
+    double? mrp,
+  }) async {
+    final url = Uri.parse('$baseUrl/notify-items');
+    try {
+      final headers = await getAuthHeaders();
+      final payload = <String, dynamic>{
+        'productId': productId.trim(),
+        'customerName': customerName.trim(),
+        'customerPhone': customerPhone.trim(),
+      };
+      if (customerEmail != null && customerEmail.trim().isNotEmpty) {
+        payload['customerEmail'] = customerEmail.trim();
+      }
+      if (userId != null && userId.trim().isNotEmpty) {
+        payload['userId'] = userId.trim();
+      }
+      if (productTitle != null) payload['productTitle'] = productTitle;
+      if (productImage != null) payload['productImage'] = productImage;
+      if (category != null) payload['category'] = category;
+      if (subCategory != null) payload['subCategory'] = subCategory;
+      if (price != null) payload['price'] = price;
+      if (mrp != null) payload['mrp'] = mrp;
+
+      final body = json.encode(payload);
+
+      final response = await http.post(url, headers: headers, body: body).timeout(const Duration(seconds: 10));
+      final data = json.decode(response.body) as Map<String, dynamic>? ?? {};
+      return data;
+    } catch (e) {
+      debugPrint('[ApiService] submitNotifyRequest error: $e');
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  /// Checks if current user/phone has already requested notification for a product.
+  static Future<bool> checkNotifyRequestStatus({
+    required String productId,
+    String? userId,
+    String? phone,
+  }) async {
+    try {
+      final queryParams = <String, String>{
+        'productId': productId.trim(),
+        if (userId != null && userId.isNotEmpty) 'userId': userId,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+      };
+      final uri = Uri.parse('$baseUrl/notify-items/check').replace(queryParameters: queryParams);
+      final headers = await getAuthHeaders();
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['requested'] == true;
+      }
+    } catch (e) {
+      debugPrint('[ApiService] checkNotifyRequestStatus notice: $e');
+    }
+    return false;
+  }
+
   /// Fetches greeting card items from the dedicated backend API endpoint.
   static Future<List<Product>> fetchGreetingCards() async {
     final url = Uri.parse('$baseUrl/products/greeting-cards');

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
@@ -29,6 +31,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final TextEditingController _pincodeController =
       TextEditingController();
 
+  late Product _currentProduct;
+  bool _isNotifyRequested = false;
+  bool _isSubmittingNotify = false;
+
   bool _isPincodeChecked = false;
   bool _isPincodeValid = false;
   String? _pincodeMessage;
@@ -48,7 +54,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void initState() {
     super.initState();
 
+    _currentProduct = widget.product;
     _galleryPageController = PageController();
+
+    _refreshProductFromBackend();
+    _checkNotifyStatus();
 
     PincodeService.initialize().then((_) {
       if (mounted) {
@@ -81,6 +91,309 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         });
       }
     } catch (_) {}
+  }
+
+  void _refreshProductFromBackend() async {
+    try {
+      final freshProduct = await ApiService.fetchProductById(widget.product.id);
+      if (freshProduct != null && mounted) {
+        setState(() {
+          _currentProduct = freshProduct;
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _checkNotifyStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final localRequested = prefs.getBool('notified_product_${widget.product.id}') ?? false;
+      if (localRequested) {
+        if (mounted) {
+          setState(() {
+            _isNotifyRequested = true;
+          });
+        }
+        return;
+      }
+
+      if (!mounted) return;
+      final user = FirebaseAuth.instance.currentUser;
+      final cartProvider = Provider.of<CartProvider>(context, listen: false);
+      final phone = cartProvider.userPhone.isNotEmpty
+          ? cartProvider.userPhone
+          : (user?.phoneNumber ?? '');
+
+      final isRequestedOnBackend = await ApiService.checkNotifyRequestStatus(
+        productId: widget.product.id,
+        userId: user?.uid,
+        phone: phone,
+      );
+
+      if (isRequestedOnBackend && mounted) {
+        setState(() {
+          _isNotifyRequested = true;
+        });
+        prefs.setBool('notified_product_${widget.product.id}', true);
+      }
+    } catch (_) {}
+  }
+
+  void _onNotifyMePressed() {
+    if (_isNotifyRequested || _isSubmittingNotify) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+
+    final String name = cartProvider.userName.isNotEmpty
+        ? cartProvider.userName
+        : (user?.displayName ?? '');
+    final String phone = cartProvider.userPhone.isNotEmpty
+        ? cartProvider.userPhone
+        : (user?.phoneNumber ?? '');
+    final String email = user?.email ?? '';
+
+    final cleanPhone = phone.replaceAll('+91', '').replaceAll(RegExp(r'\D'), '').trim();
+
+    if (cleanPhone.length >= 10) {
+      _submitNotifyRequest(
+        customerName: name.isNotEmpty ? name : 'Customer',
+        customerPhone: cleanPhone,
+        customerEmail: email,
+        userId: user?.uid,
+      );
+    } else {
+      _showNotifyContactBottomSheet(
+        initialName: name,
+        initialPhone: cleanPhone,
+        initialEmail: email,
+        userId: user?.uid,
+      );
+    }
+  }
+
+  void _submitNotifyRequest({
+    required String customerName,
+    required String customerPhone,
+    String? customerEmail,
+    String? userId,
+  }) async {
+    setState(() => _isSubmittingNotify = true);
+
+    try {
+      final res = await ApiService.submitNotifyRequest(
+        productId: _currentProduct.id,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        customerEmail: customerEmail,
+        userId: userId,
+        productTitle: _currentProduct.title,
+        productImage: _currentProduct.displayImages.isNotEmpty ? _currentProduct.displayImages.first : '',
+        category: _currentProduct.category,
+        subCategory: _currentProduct.subCategory,
+        price: _currentProduct.salePrice > 0 ? _currentProduct.salePrice : _currentProduct.mrp,
+        mrp: _currentProduct.mrp,
+      );
+
+      if (mounted) {
+        setState(() {
+          _isSubmittingNotify = false;
+          _isNotifyRequested = true;
+        });
+
+        final prefs = await SharedPreferences.getInstance();
+        prefs.setBool('notified_product_${_currentProduct.id}', true);
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    res['message'] ?? 'Notification request recorded! We will alert you when back in stock. 🔔',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF16A34A),
+            duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubmittingNotify = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to submit request: $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showNotifyContactBottomSheet({
+    required String initialName,
+    required String initialPhone,
+    required String initialEmail,
+    String? userId,
+  }) {
+    final nameCtrl = TextEditingController(text: initialName);
+    final phoneCtrl = TextEditingController(text: initialPhone);
+    final emailCtrl = TextEditingController(text: initialEmail);
+    final formKey = GlobalKey<FormState>();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom,
+          ),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.notifications_active_rounded,
+                          color: Color(0xFF16A34A),
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Notify Me When Available',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey.shade900,
+                              ),
+                            ),
+                            Text(
+                              'We will message you as soon as this item is restocked!',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Full Name',
+                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'Enter your name',
+                      prefixIcon: const Icon(Icons.person_outline, size: 18),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter your name' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Mobile Number (WhatsApp/SMS)',
+                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade700),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      prefixText: '+91  ',
+                      prefixStyle: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.grey.shade800),
+                      hintText: '10-digit mobile number',
+                      prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    ),
+                    validator: (v) {
+                      final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                      if (digits.length < 10) return 'Please enter valid 10-digit number';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (!formKey.currentState!.validate()) return;
+                        Navigator.pop(bottomSheetContext);
+                        _submitNotifyRequest(
+                          customerName: nameCtrl.text.trim(),
+                          customerPhone: phoneCtrl.text.trim(),
+                          customerEmail: emailCtrl.text.trim(),
+                          userId: userId,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF16A34A),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: Text(
+                        'Submit Notification Request',
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -135,10 +448,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // ============================================================
 
   bool get _isCakeProduct {
-    final cat = widget.product.category.toLowerCase().trim();
-    final subCat = widget.product.subCategory.toLowerCase().trim();
-    final title = widget.product.title.toLowerCase().trim();
-    final tags = widget.product.tags.map((t) => t.toLowerCase().trim()).toList();
+    final cat = _currentProduct.category.toLowerCase().trim();
+    final subCat = _currentProduct.subCategory.toLowerCase().trim();
+    final title = _currentProduct.title.toLowerCase().trim();
+    final tags = _currentProduct.tags.map((t) => t.toLowerCase().trim()).toList();
 
     return cat.contains('cake') ||
         subCat.contains('cake') ||
@@ -174,7 +487,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (_isCakeProduct) {
       CakeAddonsBottomSheet.show(
         context: context,
-        product: widget.product,
+        product: _currentProduct,
         quantity: _quantity,
         allDbProducts: _allDbProducts,
         initialSelectedAddOns: _selectedAddOns,
@@ -183,7 +496,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     } else {
       ExtraSpecialBottomSheet.show(
         context: context,
-        product: widget.product,
+        product: _currentProduct,
         quantity: _quantity,
         allDbProducts: _allDbProducts,
         initialSelectedAddOns: _selectedAddOns,
@@ -197,7 +510,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // ============================================================
 
   void _openFullScreenImage(int initialIndex) {
-    final images = widget.product.displayImages;
+    final images = _currentProduct.displayImages;
     if (images.isEmpty) return;
 
     Navigator.of(context).push(
@@ -220,7 +533,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void _showExtraSpecialBottomSheet() {
     ExtraSpecialBottomSheet.show(
       context: context,
-      product: widget.product,
+      product: _currentProduct,
       quantity: _quantity,
       allDbProducts: _allDbProducts,
       initialSelectedAddOns: _selectedAddOns,
@@ -234,7 +547,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final product = widget.product;
+    final product = _currentProduct;
 
     final displayImages = product.displayImages;
 
@@ -603,9 +916,45 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ],
                           ),
 
-                      // Quantity selector
-                          Consumer<CartProvider>(
-                            builder: (context, cartProvider, _) {
+                      // Quantity selector or Notify status pill
+                      if (product.isNotifyOnly)
+                        Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(
+                              20,
+                            ),
+                            border: Border.all(
+                              color: const Color(0xFF86EFAC),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.notifications_active_outlined,
+                                size: 14,
+                                color: Color(0xFF16A34A),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Notify on Restock',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF15803D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Consumer<CartProvider>(
+                          builder: (context, cartProvider, _) {
                               final int inCart = cartProvider.getQuantityInCart(product.id);
                               final int availableStock = product.stock > 0 ? (product.stock.toInt() - inCart).clamp(0, product.stock.toInt()) : 999999;
                               final bool canIncrement = product.stock > 0 ? (_quantity < availableStock) : true;
@@ -695,7 +1044,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // =================================================
                 // LOW STOCK URGENCY RIBBON (< 4 stocks)
                 // =================================================
-                if (product.stock > 0 && product.stock < 4) ...[
+                if (product.isAvailableForPurchase && product.stock > 0 && product.stock < 4) ...[
                   Container(
                     margin: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -1490,43 +1839,95 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   const SizedBox(width: 12),
 
                   Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _onAddToCartPressed,
-                      icon: const Icon(
-                        Icons
-                            .shopping_cart_outlined,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                      label: Text(
-                        'Add to Cart',
-                        style:
-                            GoogleFonts.inter(
-                          fontWeight:
-                              FontWeight.bold,
-                          color: Colors.white,
-                          fontSize: 13,
-                        ),
-                      ),
-                      style:
-                          ElevatedButton.styleFrom(
-                        backgroundColor:
-                            AppTheme.primaryColor,
-                        shape:
-                            RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(
-                            16,
+                    child: product.isNotifyOnly
+                        ? ElevatedButton.icon(
+                            onPressed: (_isNotifyRequested || _isSubmittingNotify)
+                                ? null
+                                : _onNotifyMePressed,
+                            icon: _isSubmittingNotify
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor:
+                                          AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : Icon(
+                                    _isNotifyRequested
+                                        ? Icons.check_circle_rounded
+                                        : Icons.notifications_active_outlined,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                            label: Text(
+                              _isSubmittingNotify
+                                  ? 'Saving...'
+                                  : (_isNotifyRequested
+                                      ? 'Request done'
+                                      : 'Notify Me'),
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _isNotifyRequested
+                                  ? const Color(0xFF15803D)
+                                  : const Color(0xFF16A34A),
+                              disabledBackgroundColor:
+                                  const Color(0xFF15803D).withOpacity(0.85),
+                              disabledForegroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
+                              elevation: 0,
+                            ),
+                          )
+                        : ElevatedButton.icon(
+                            onPressed: _onAddToCartPressed,
+                            icon: const Icon(
+                              Icons
+                                  .shopping_cart_outlined,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            label: Text(
+                              'Add to Cart',
+                              style:
+                                  GoogleFonts.inter(
+                                fontWeight:
+                                    FontWeight.bold,
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style:
+                                ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  AppTheme.primaryColor,
+                              shape:
+                                  RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(
+                                  16,
+                                ),
+                              ),
+                              padding:
+                                  const EdgeInsets
+                                      .symmetric(
+                                vertical: 12,
+                              ),
+                              elevation: 0,
+                            ),
                           ),
-                        ),
-                        padding:
-                            const EdgeInsets
-                                .symmetric(
-                          vertical: 12,
-                        ),
-                        elevation: 0,
-                      ),
-                    ),
                   ),
                 ],
               ),

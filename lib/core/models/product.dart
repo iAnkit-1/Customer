@@ -186,8 +186,28 @@ class Product {
   String get deliverySpeedText => isSameDayDelivery ? '60 Min Delivery' : 'Standard Delivery';
   int get discountPercent => discountPercentage.round();
   int get stockCount => stock.toInt();
-  bool get isLowStock => stock > 0 && stock < 4;
+  bool get isLowStock => stock > 0 && stock < 4 && isAvailableForPurchase;
   bool get isOutOfStock => stock <= 0;
+
+  /// Priority rule: First priority given to 'availability' field ('available', 'out of stock', 'request order').
+  /// - If availability is 'out of stock' or 'request order', the product is ALWAYS notify-only (even if stock > 0).
+  /// - If availability is 'available' but stock <= 0, the product is notify-only.
+  /// - If availability is 'available' and stock > 0, the product is available for direct purchase.
+  bool get isNotifyOnly {
+    final avail = availability.trim().toLowerCase();
+    if (avail == 'out of stock' || avail == 'request order') {
+      return true;
+    }
+    return stock <= 0;
+  }
+
+  bool get isAvailableForPurchase {
+    final avail = availability.trim().toLowerCase();
+    if (avail == 'out of stock' || avail == 'request order') {
+      return false;
+    }
+    return stock > 0;
+  }
 
   List<String> get displayImages {
     if (images.isNotEmpty) {

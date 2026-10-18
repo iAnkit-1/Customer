@@ -151,21 +151,59 @@ class _ProductCardState extends State<ProductCard> {
                         orElse: () => CartItem(product: product, quantity: 0),
                       );
                       final int currentQty = itemInCart.quantity;
-                      final int maxStock = product.stock > 0 ? product.stock.toInt() : 999999;
-                      final bool canAdd = product.stock > 0 ? (currentQty < maxStock) : true;
-                      final bool isOutOfStock = product.stock <= 0;
+                      final bool isNotify = product.isNotifyOnly;
+                      final int maxStock = product.stock > 0 ? product.stock.toInt() : 0;
+                      final bool canAdd = product.isAvailableForPurchase && (currentQty < maxStock);
 
-                      if (currentQty == 0) {
+                      // Priority rule: if availability is 'out of stock' / 'request order', or stock is 0,
+                      // show green 'Notify' badge instead of 'OUT', disabling add +, - buttons
+                      if (isNotify) {
                         return GestureDetector(
-                          onTap: isOutOfStock
-                              ? null
-                              : () {
-                                  cartProvider.addItem(product: product);
-                                },
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProductDetailScreen(product: product),
+                              ),
+                            );
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isOutOfStock ? Colors.grey.shade400 : AppTheme.primaryColor,
+                              color: const Color(0xFF16A34A),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x4016A34A), blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 12),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Notify',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (currentQty == 0) {
+                        return GestureDetector(
+                          onTap: () {
+                            cartProvider.addItem(product: product);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor,
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
@@ -174,10 +212,10 @@ class _ProductCardState extends State<ProductCard> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(isOutOfStock ? Icons.block : Icons.add, color: Colors.white, size: 12),
+                                const Icon(Icons.add, color: Colors.white, size: 12),
                                 const SizedBox(width: 2),
                                 Text(
-                                  isOutOfStock ? 'OUT' : 'ADD',
+                                  'ADD',
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
