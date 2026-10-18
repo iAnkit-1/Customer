@@ -16,6 +16,7 @@ import 'package:flower_studio/features/home/presentation/screens/daily_flowers_s
 import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
 import 'package:flower_studio/features/checkout/presentation/widgets/custom_order_details_sheet.dart';
+import 'package:flower_studio/features/checkout/presentation/widgets/order_support_bottom_sheet.dart';
 
 String _extractItemImage(Map<String, dynamic> itemMap) {
   final Map<String, dynamic> prodMap = (itemMap['product'] is Map<String, dynamic>)
@@ -1768,30 +1769,70 @@ class OrderDetailsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Download Invoice Button (Crimson Pink)
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton.icon(
-                  onPressed: () => _downloadInvoice(context),
-                  icon: const Icon(Icons.download_rounded, color: Colors.white, size: 18),
-                  label: Text(
-                    'DOWNLOAD INVOICE',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontSize: 13,
-                      letterSpacing: 0.5,
+              // Action buttons: Invoice (Crimson Pink) & Need Help (Green border with customer support icon)
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _downloadInvoice(context),
+                        icon: const Icon(Icons.download_rounded, color: Colors.white, size: 18),
+                        label: Text(
+                          'Invoice',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontSize: 13,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.errorColor,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          elevation: 0.5,
+                        ),
+                      ),
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.errorColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    elevation: 0.5,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          OrderSupportBottomSheet.show(
+                            context,
+                            order: order,
+                            orderId: orderId,
+                            recipientName: recipientName,
+                            recipientPhone: recipientPhone,
+                            deliveryAddress: deliveryAddress,
+                            orderStatus: orderStatus,
+                            paymentMethod: paymentMethod,
+                            grandTotal: grandTotal,
+                          );
+                        },
+                        icon: const Icon(Icons.headset_mic_outlined, size: 18, color: Color(0xFF2E7D32)),
+                        label: Text(
+                          'Need Help',
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2E7D32),
+                            fontSize: 13,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFF2E7D32), width: 1.5),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(height: 16),
             ],

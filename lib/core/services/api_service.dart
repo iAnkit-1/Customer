@@ -1399,6 +1399,60 @@ class ApiService {
       return false;
     }
   }
+
+  /// Create a support ticket for an order (with autofilled order details)
+  static Future<Map<String, dynamic>> createSupportTicket({
+    required String category,
+    required String message,
+    String? orderId,
+    String? userId,
+    String? customerName,
+    String? customerPhone,
+    String? customerEmail,
+    String? orderDate,
+    double? totalAmount,
+    String? orderStatus,
+    String? paymentMethod,
+    String? paymentStatus,
+    String? deliveryAddress,
+    String? deliverySlot,
+    String? deliveryDate,
+    String priority = 'MID',
+  }) async {
+    final uri = Uri.parse('$baseUrl/support');
+    final headers = await getAuthHeaders();
+    final body = json.encode({
+      'category': category,
+      'message': message,
+      'orderId': orderId,
+      'userId': userId,
+      'customerName': customerName,
+      'customerPhone': customerPhone,
+      'customerEmail': customerEmail,
+      'orderDate': orderDate,
+      if (totalAmount != null) 'totalAmount': totalAmount,
+      'orderStatus': orderStatus,
+      'paymentMethod': paymentMethod,
+      'paymentStatus': paymentStatus,
+      'deliveryAddress': deliveryAddress,
+      'deliverySlot': deliverySlot,
+      'deliveryDate': deliveryDate,
+      'priority': priority,
+    });
+
+    final res = await http.post(uri, headers: headers, body: body).timeout(const Duration(seconds: 15));
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return json.decode(res.body) as Map<String, dynamic>;
+    } else {
+      try {
+        final decoded = json.decode(res.body);
+        throw Exception(decoded['message'] ?? 'Failed to submit support ticket.');
+      } catch (e) {
+        if (e is Exception) rethrow;
+        throw Exception('Server error: ${res.statusCode}');
+      }
+    }
+  }
 }
 
 /// Model for a delivery charge option fetched from Firestore via backend.
