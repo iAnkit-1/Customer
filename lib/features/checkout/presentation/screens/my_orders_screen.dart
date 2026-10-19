@@ -49,12 +49,43 @@ class MyOrdersScreen extends StatefulWidget {
   final VoidCallback? onHomeRequested;
   const MyOrdersScreen({super.key, this.onExploreRequested, this.onHomeRequested});
 
+  static void prependOrderToCache(Map<String, dynamic> newOrder) {
+    _MyOrdersScreenState.addOrPrependOrder(newOrder);
+  }
+
+  static void updateOrderInCache(String orderId, Map<String, dynamic> updates) {
+    _MyOrdersScreenState.updateCachedOrder(orderId, updates);
+  }
+
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
 }
 
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   static List<Map<String, dynamic>>? _cachedOrders;
+
+  static void addOrPrependOrder(Map<String, dynamic> newOrder) {
+    final list = _cachedOrders != null ? List<Map<String, dynamic>>.from(_cachedOrders!) : <Map<String, dynamic>>[];
+    final orderId = (newOrder['orderId'] ?? newOrder['id'] ?? '').toString();
+    list.removeWhere((o) => (o['orderId'] ?? o['id'] ?? '').toString() == orderId);
+    list.insert(0, Map<String, dynamic>.from(newOrder));
+    _cachedOrders = list;
+  }
+
+  static void updateCachedOrder(String orderId, Map<String, dynamic> updates) {
+    if (_cachedOrders == null) return;
+    final list = List<Map<String, dynamic>>.from(_cachedOrders!);
+    for (var i = 0; i < list.length; i++) {
+      final o = list[i];
+      if ((o['orderId'] ?? o['id'] ?? '').toString() == orderId) {
+        final updated = Map<String, dynamic>.from(o);
+        updated.addAll(updates);
+        list[i] = updated;
+        break;
+      }
+    }
+    _cachedOrders = list;
+  }
 
   bool _isLoading = true;
   bool _isLoggedIn = true;
@@ -73,11 +104,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       _isLoading = false;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAuthAndLoad();
+      _checkAuthAndLoad(forceRefresh: false);
     });
   }
 
-  Future<void> _checkAuthAndLoad() async {
+  Future<void> _checkAuthAndLoad({bool forceRefresh = false}) async {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     final user = FirebaseAuth.instance.currentUser;
     final prefs = await SharedPreferences.getInstance();
@@ -101,17 +132,29 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     if (mounted) {
       setState(() {
         _isLoggedIn = true;
-        if (_cachedOrders == null) {
+        if (_cachedOrders == null || forceRefresh) {
           _isLoading = true;
         }
         _isLoadingSubscriptions = true;
       });
     }
 
-    await Future.wait([
-      _loadOrders(userId: user?.uid, userPhone: phone),
+    final futures = <Future>[
       _loadSubscriptions(userId: user?.uid, userPhone: phone),
-    ]);
+    ];
+
+    if (forceRefresh || _cachedOrders == null || _cachedOrders!.isEmpty) {
+      futures.add(_loadOrders(userId: user?.uid, userPhone: phone));
+    } else {
+      if (mounted) {
+        setState(() {
+          _orders = _cachedOrders!;
+          _isLoading = false;
+        });
+      }
+    }
+
+    await Future.wait(futures);
   }
 
   Future<void> _loadSubscriptions({String? userId, String? userPhone}) async {
@@ -744,7 +787,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       return _buildEmptyState();
     }
     return RefreshIndicator(
-      onRefresh: _checkAuthAndLoad,
+      onRefresh: () => _checkAuthAndLoad(forceRefresh: true),
       color: AppTheme.errorColor,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -767,13 +810,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           }
 
           return GestureDetector(
-            onTap: () {
-              Navigator.push(
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => OrderDetailsScreen(order: order),
                 ),
               );
+              if (mounted && _cachedOrders != null) {
+                setState(() {
+                  _orders = _cachedOrders!;
+                });
+              }
             },
             child: Container(
               margin: const EdgeInsets.only(bottom: 14),
@@ -906,7 +954,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       return _buildEmptySubscriptionsState();
     }
     return RefreshIndicator(
-      onRefresh: _checkAuthAndLoad,
+      onRefresh: () => _checkAuthAndLoad(forceRefresh: true),
       color: AppTheme.errorColor,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -940,7 +988,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     if (isAuthenticated && !_isLoggedIn) {
       _isLoggedIn = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _checkAuthAndLoad();
+        _checkAuthAndLoad(forceRefresh: false);
       });
     }
 
@@ -1107,16 +1155,32 @@ class _OrderShimmerLoaderState extends State<_OrderShimmerLoader> with SingleTic
 }
 
 /// Order Details Screen
-class OrderDetailsScreen extends StatelessWidget {
+class OrderDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> order;
 
   const OrderDetailsScreen({super.key, required this.order});
+
+  @override
+  State<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
+}
+
+class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
+  late Map<String, dynamic> _currentOrder;
+  late String _currentStatus;
+  bool _isCancelling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentOrder = Map<String, dynamic>.from(widget.order);
+    _currentStatus = (_currentOrder['orderStatus'] ?? _currentOrder['status'] ?? _currentOrder['delivery_status'] ?? 'PLACED').toString();
+  }
 
   bool _isCustomOrderItem(Map<String, dynamic> itemMap) {
     final String category = (itemMap['category'] ?? '').toString().toLowerCase();
     final String productId = (itemMap['productId'] ?? itemMap['product_id'] ?? itemMap['id'] ?? '').toString().toLowerCase();
     final String title = (itemMap['productTitle'] ?? itemMap['product_title'] ?? itemMap['productName'] ?? '').toString().toLowerCase();
-    final String orderType = (order['orderType'] ?? order['type'] ?? '').toString().toLowerCase();
+    final String orderType = (_currentOrder['orderType'] ?? _currentOrder['type'] ?? '').toString().toLowerCase();
 
     return category == 'custom' ||
         productId.startsWith('custom-') ||
@@ -1130,7 +1194,7 @@ class OrderDetailsScreen extends StatelessWidget {
       CustomOrderDetailsSheet.show(
         context,
         itemMap: itemMap,
-        order: order,
+        order: _currentOrder,
       );
       return;
     }
@@ -1181,7 +1245,7 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 
   void _downloadInvoice(BuildContext context) async {
-    final String orderId = (order['orderId'] ?? order['id'] ?? 'FS-ORDER').toString();
+    final String orderId = (_currentOrder['orderId'] ?? _currentOrder['id'] ?? 'FS-ORDER').toString();
     final token = await ApiService.getAuthToken();
     final tokenQuery = (token != null && token.isNotEmpty) ? '?token=$token' : '';
     final invoiceUrl = Uri.parse('${ApiService.baseUrl}/orders/$orderId/invoice$tokenQuery');
@@ -1200,9 +1264,9 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 
   void _showInvoiceDialog(BuildContext context) {
-    final String orderId = (order['orderId'] ?? order['id'] ?? 'FS-ORDER').toString();
-    final String address = (order['deliveryAddress'] ?? 'Deliver to Customer').toString();
-    final double grandTotal = double.tryParse((order['grandTotal'] ?? order['grand_total'] ?? 0).toString()) ?? 0.0;
+    final String orderId = (_currentOrder['orderId'] ?? _currentOrder['id'] ?? 'FS-ORDER').toString();
+    final String address = (_currentOrder['deliveryAddress'] ?? 'Deliver to Customer').toString();
+    final double grandTotal = double.tryParse((_currentOrder['grandTotal'] ?? _currentOrder['grand_total'] ?? 0).toString()) ?? 0.0;
 
     showDialog(
       context: context,
@@ -1241,14 +1305,133 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _handleCancelOrder() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Cancel Order',
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: Colors.black87,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to cancel this order? This action may not be reversible once cancellation is confirmed.',
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            color: Colors.black87,
+            height: 1.4,
+          ),
+        ),
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'NO, KEEP ORDER',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade700,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD90429),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            child: Text(
+              'YES, CANCEL',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.bold,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isCancelling = true;
+    });
+
+    final String orderId = (_currentOrder['orderId'] ?? _currentOrder['id'] ?? '').toString();
+
+    try {
+      final res = await ApiService.cancelOrder(orderId);
+      final bool isSuccess = res['success'] == true;
+      final updatedOrderData = res['order'] is Map<String, dynamic>
+          ? res['order'] as Map<String, dynamic>
+          : (res['order'] is Map ? Map<String, dynamic>.from(res['order'] as Map) : null);
+      final String serverStatus = (updatedOrderData?['orderStatus'] ?? updatedOrderData?['status'] ?? 'CANCELLED').toString();
+
+      if (isSuccess && serverStatus.toUpperCase().trim() == 'CANCELLED') {
+        if (mounted) {
+          setState(() {
+            _currentStatus = serverStatus;
+            _currentOrder['orderStatus'] = serverStatus;
+            _currentOrder['status'] = serverStatus;
+            _isCancelling = false;
+          });
+
+          // Update in MyOrdersScreen in-memory cache ONLY when orderStatus cancelled successfully
+          MyOrdersScreen.updateOrderInCache(orderId, {
+            'orderStatus': serverStatus,
+            'status': serverStatus,
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                res['message']?.toString() ?? 'Order #$orderId has been cancelled.',
+                style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+              ),
+              backgroundColor: const Color(0xFFD90429),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        throw Exception(res['message']?.toString() ?? 'Could not verify order cancellation status.');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isCancelling = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to cancel order: ${e.toString().replaceAll("Exception: ", "")}',
+              style: GoogleFonts.inter(),
+            ),
+            backgroundColor: Colors.black87,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final String orderId = (order['orderId'] ?? order['id'] ?? 'FS-ORDER').toString();
-    final String orderStatus = (order['orderStatus'] ?? order['delivery_status'] ?? 'Order Placed').toString();
-    final List<dynamic> rawItems = order['items'] as List<dynamic>? ?? [];
+    final String orderId = (_currentOrder['orderId'] ?? _currentOrder['id'] ?? 'FS-ORDER').toString();
+    final String orderStatus = _currentStatus;
+    final List<dynamic> rawItems = _currentOrder['items'] as List<dynamic>? ?? [];
 
     // Parse date strictly in Indian Standard Time (IST, UTC+5:30)
-    final String dateStr = (order['createdAt'] ?? order['created_at'] ?? '').toString();
+    final String dateStr = (_currentOrder['createdAt'] ?? _currentOrder['created_at'] ?? '').toString();
     String displayDate = '';
     if (dateStr.isNotEmpty) {
       try {
@@ -1270,20 +1453,20 @@ class OrderDetailsScreen extends StatelessWidget {
     }
 
     // Address Details
-    final delDetails = order['deliveryDetails'] is Map<String, dynamic>
-        ? order['deliveryDetails'] as Map<String, dynamic>
+    final delDetails = _currentOrder['deliveryDetails'] is Map<String, dynamic>
+        ? _currentOrder['deliveryDetails'] as Map<String, dynamic>
         : <String, dynamic>{};
 
-    final String recipientName = (delDetails['recipientName'] ?? order['recipientName'] ?? order['customerName'] ?? 'Customer').toString();
-    final String recipientPhone = (delDetails['recipientPhone'] ?? order['recipientPhone'] ?? order['userPhone'] ?? '').toString();
-    final String deliveryAddress = (delDetails['fullAddress'] ?? order['deliveryAddress'] ?? order['delivery_address'] ?? 'No address provided').toString();
+    final String recipientName = (delDetails['recipientName'] ?? _currentOrder['recipientName'] ?? _currentOrder['customerName'] ?? 'Customer').toString();
+    final String recipientPhone = (delDetails['recipientPhone'] ?? _currentOrder['recipientPhone'] ?? _currentOrder['userPhone'] ?? '').toString();
+    final String deliveryAddress = (delDetails['fullAddress'] ?? _currentOrder['deliveryAddress'] ?? _currentOrder['delivery_address'] ?? 'No address provided').toString();
 
     // Billing Breakdown
-    final double grandTotal = double.tryParse((order['grandTotal'] ?? order['grand_total'] ?? 0).toString()) ?? 0.0;
-    final double deliveryCharges = double.tryParse((order['deliveryCharges'] ?? 0).toString()) ?? 0.0;
-    final String? couponCode = (order['couponCode'] ?? order['coupon_code'] ?? order['coupon'])?.toString();
-    double couponDiscount = double.tryParse((order['couponDiscount'] ?? order['coupon_discount'] ?? order['discount_amount'] ?? order['discount'] ?? 0).toString()) ?? 0.0;
-    final String paymentMethod = (order['paymentMethod'] ?? 'Online / Cash').toString().toUpperCase();
+    final double grandTotal = double.tryParse((_currentOrder['grandTotal'] ?? _currentOrder['grand_total'] ?? 0).toString()) ?? 0.0;
+    final double deliveryCharges = double.tryParse((_currentOrder['deliveryCharges'] ?? 0).toString()) ?? 0.0;
+    final String? couponCode = (_currentOrder['couponCode'] ?? _currentOrder['coupon_code'] ?? _currentOrder['coupon'])?.toString();
+    double couponDiscount = double.tryParse((_currentOrder['couponDiscount'] ?? _currentOrder['coupon_discount'] ?? _currentOrder['discount_amount'] ?? _currentOrder['discount'] ?? 0).toString()) ?? 0.0;
+    final String paymentMethod = (_currentOrder['paymentMethod'] ?? 'Online / Cash').toString().toUpperCase();
 
     // Build flattened list of all ordered items including add-ons as individual main items
     final List<Map<String, dynamic>> allDisplayItems = [];
@@ -1439,6 +1622,64 @@ class OrderDetailsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+
+              // Cancel Order Section (Show ONLY if orderStatus is PLACED)
+              if (_currentStatus.toUpperCase().trim() == 'PLACED') ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFEEEEEE)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Do not want now ?',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF424242),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _isCancelling ? null : _handleCancelOrder,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          child: _isCancelling
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFFD90429),
+                                  ),
+                                )
+                              : Text(
+                                  'Cancel Order',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFD90429),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
 
               // Ordered Items Section Header
               Text(
@@ -1805,12 +2046,12 @@ class OrderDetailsScreen extends StatelessWidget {
                         onPressed: () {
                           OrderSupportBottomSheet.show(
                             context,
-                            order: order,
+                            order: _currentOrder,
                             orderId: orderId,
                             recipientName: recipientName,
                             recipientPhone: recipientPhone,
                             deliveryAddress: deliveryAddress,
-                            orderStatus: orderStatus,
+                            orderStatus: _currentStatus,
                             paymentMethod: paymentMethod,
                             grandTotal: grandTotal,
                           );

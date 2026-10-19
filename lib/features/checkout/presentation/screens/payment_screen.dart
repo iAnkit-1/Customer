@@ -12,6 +12,7 @@ import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/razorpay_web_helper.dart';
 import 'package:flower_studio/features/checkout/presentation/screens/order_success_screen.dart';
+import 'package:flower_studio/features/checkout/presentation/screens/my_orders_screen.dart';
 import 'package:flower_studio/features/checkout/presentation/widgets/checkout_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -388,6 +389,33 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
     cartProvider.clearCart();
 
+    final orderMap = {
+      'id': orderId,
+      'orderId': orderId,
+      'paymentMethod': paymentMethod,
+      'paymentStatus': paymentStatus,
+      'orderStatus': orderStatus,
+      'recipientName': widget.recipientName,
+      'recipientPhone': widget.recipientPhone,
+      'deliveryAddress': widget.deliveryAddress,
+      'grandTotal': grandTotal,
+      'createdAt': DateTime.now().toIso8601String(),
+      'items': widget.cartItems.map((ci) => {
+        'productId': ci.product.id,
+        'productTitle': ci.product.title,
+        'quantity': ci.quantity,
+        'price': ci.product.salePrice,
+        'orderPrice': ci.product.salePrice,
+        'listingPrice': ci.product.mrp,
+        'productImage': ci.product.images.isNotEmpty ? ci.product.images.first : '',
+        'imageUrl': ci.product.images.isNotEmpty ? ci.product.images.first : '',
+        'deliverySlot': ci.deliverySlot,
+        'deliveryDate': ci.deliveryDate?.toIso8601String().split('T').first,
+      }).toList(),
+    };
+
+    MyOrdersScreen.prependOrderToCache(orderMap);
+
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (context) => OrderSuccessScreen(
@@ -398,6 +426,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           recipientName: widget.recipientName,
           deliveryAddress: widget.deliveryAddress,
           grandTotal: grandTotal,
+          initialOrder: orderMap,
         ),
       ),
       (route) => route.isFirst,

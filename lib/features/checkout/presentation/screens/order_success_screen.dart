@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
+import 'package:flower_studio/features/checkout/presentation/screens/my_orders_screen.dart';
 
 class OrderSuccessScreen extends StatefulWidget {
   final String databaseOrderId;
@@ -12,6 +13,7 @@ class OrderSuccessScreen extends StatefulWidget {
   final String recipientName;
   final String deliveryAddress;
   final double grandTotal;
+  final Map<String, dynamic>? initialOrder;
 
   const OrderSuccessScreen({
     super.key,
@@ -22,6 +24,7 @@ class OrderSuccessScreen extends StatefulWidget {
     this.recipientName = 'Valued Customer',
     this.deliveryAddress = 'Delivery Address',
     this.grandTotal = 0.0,
+    this.initialOrder,
   });
 
   @override
@@ -49,7 +52,25 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
     _orderStatus = widget.orderStatus;
     _grandTotal = widget.grandTotal;
 
-    _fetchDetails();
+    final orderMap = widget.initialOrder ?? {
+      'id': _orderId,
+      'orderId': _orderId,
+      'recipientName': _recipientName,
+      'deliveryAddress': _deliveryAddress,
+      'paymentMethod': _paymentMethod,
+      'paymentStatus': _paymentStatus,
+      'orderStatus': _orderStatus,
+      'grandTotal': _grandTotal,
+      'createdAt': DateTime.now().toIso8601String(),
+      'items': [],
+    };
+    MyOrdersScreen.prependOrderToCache(orderMap);
+
+    if (widget.initialOrder != null) {
+      _isLoading = false;
+    } else {
+      _fetchDetails();
+    }
   }
 
   void _fetchDetails() async {
@@ -69,6 +90,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
         orElse: () => null,
       );
       if (order != null && mounted) {
+        MyOrdersScreen.prependOrderToCache(order);
         setState(() {
           _recipientName = order['recipient_name'] ?? order['recipientName'] ?? _recipientName;
           _deliveryAddress = order['delivery_address'] ?? order['deliveryAddress'] ?? _deliveryAddress;
@@ -297,6 +319,20 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                       height: 48,
                       child: ElevatedButton(
                         onPressed: () {
+                          final orderMap = widget.initialOrder ?? {
+                            'id': _orderId,
+                            'orderId': _orderId,
+                            'recipientName': _recipientName,
+                            'deliveryAddress': _deliveryAddress,
+                            'paymentMethod': _paymentMethod,
+                            'paymentStatus': _paymentStatus,
+                            'orderStatus': _orderStatus,
+                            'grandTotal': _grandTotal,
+                            'createdAt': DateTime.now().toIso8601String(),
+                            'items': [],
+                          };
+                          MyOrdersScreen.prependOrderToCache(orderMap);
+
                           Navigator.of(context).pushAndRemoveUntil(
                             MaterialPageRoute(builder: (context) => const MainNavigationScreen(initialIndex: 3)),
                             (route) => false,

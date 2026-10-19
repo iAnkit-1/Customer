@@ -601,6 +601,24 @@ class ApiService {
     }
   }
 
+  /// Cancel an order (Owner customer or staff)
+  static Future<Map<String, dynamic>> cancelOrder(String orderId) async {
+    final url = Uri.parse('$baseUrl/orders/$orderId/cancel');
+    try {
+      final headers = await getAuthHeaders();
+      headers['Content-Type'] = 'application/json';
+      final response = await http.put(url, headers: headers).timeout(const Duration(seconds: 15));
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['success'] == true) {
+        return data;
+      }
+      throw Exception(data['message'] ?? 'Failed to cancel order.');
+    } catch (e) {
+      debugPrint('[ApiService] cancelOrder error: $e');
+      rethrow;
+    }
+  }
+
   /// Fetch all products from database with fallback handling, deduplication and in-memory caching
   static Future<List<Product>> fetchProductsFromDb({bool forceRefresh = false}) async {
     if (!forceRefresh && _cachedProducts != null && _cachedProducts!.isNotEmpty) {
