@@ -646,7 +646,7 @@ class _AddReminderBottomSheetState extends State<_AddReminderBottomSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please log in to save your reminders.', style: GoogleFonts.inter()),
+          content: Text('Please login to save your reminders.', style: GoogleFonts.inter()),
           backgroundColor: AppTheme.errorColor,
           behavior: SnackBarBehavior.floating,
         ),

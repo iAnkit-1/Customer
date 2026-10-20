@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
+import 'package:flower_studio/core/widgets/product_card_shimmer.dart';
 
 class AppCachedImage extends StatelessWidget {
   final String? imageUrl;
@@ -72,22 +73,10 @@ class AppCachedImage extends StatelessWidget {
             fadeOutDuration: const Duration(milliseconds: 120),
             placeholder: (context, url) =>
                 placeholder ??
-                Container(
+                ShimmerBox(
                   width: width,
                   height: height,
-                  color: const Color(0xFFF6F6F6),
-                  child: Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.0,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppTheme.primaryColor.withValues(alpha: 0.4),
-                        ),
-                      ),
-                    ),
-                  ),
+                  borderRadius: borderRadius ?? BorderRadius.circular(10),
                 ),
             errorWidget: (context, url, error) =>
                 errorWidget ?? _buildDefaultFallback(),

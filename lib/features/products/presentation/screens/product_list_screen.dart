@@ -7,6 +7,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
+import 'package:flower_studio/core/widgets/product_card_shimmer.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
 import 'package:flower_studio/features/home/presentation/screens/custom_orders_screen.dart';
@@ -1115,10 +1116,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
           Expanded(
             child: Container(
               color: const Color(0xFFF7F7F8),
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: AppTheme.primaryColor),
-                    )
+              child: (_isLoading || _realDbProducts == null || (_realDbProducts!.isEmpty && !hasActiveFilter && _searchController.text.trim().isEmpty))
+                  ? ProductCardShimmer.grid(count: 6)
                   : filteredProducts.isEmpty
                       ? Center(
                           child: Padding(

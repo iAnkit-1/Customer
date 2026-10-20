@@ -335,7 +335,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Please log in with your phone number to view your order history, track live deliveries, and download invoices.',
+              'Please login to view your order history, track live deliveries, and download invoices.',
               style: GoogleFonts.inter(
                 fontSize: 13,
                 color: Colors.grey.shade600,

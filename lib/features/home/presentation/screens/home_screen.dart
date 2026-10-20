@@ -8,6 +8,7 @@ import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
+import 'package:flower_studio/core/widgets/product_card_shimmer.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_list_screen.dart';
 import 'package:flower_studio/features/cart/presentation/screens/cart_screen.dart';
 import 'package:flower_studio/features/account/presentation/screens/account_screen.dart';
@@ -820,10 +821,10 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: AppTheme.lightPinkBackground,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppTheme.accentPink.withOpacity(0.5)),
+              border: Border.all(color: AppTheme.accentPink.withValues(alpha: 0.5)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: 6,
                   offset: const Offset(0, 3),
                 ),
@@ -886,7 +887,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentPink.withOpacity(0.35),
+                      color: AppTheme.accentPink.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -932,179 +933,12 @@ class _HomeScreenState extends State<HomeScreen> {
     IconData categoryIcon = Icons.auto_awesome_rounded,
     String? demoTagline,
   }) {
-    if (_isLoadingProducts) {
-      return SizedBox(
-        height: 265,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          itemCount: 3,
-          itemBuilder: (context, index) {
-            return Container(
-              width: 175,
-              margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.borderColor),
-              ),
-              child: const Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
-                ),
-              ),
-            );
-          },
-        ),
-      );
+    if (_isLoadingProducts || _realDbProducts == null) {
+      return ProductCardShimmer.horizontalList(count: 3, height: 265);
     }
 
     if (products.isEmpty) {
-      // High-end artisanal Demo UI when no products exist yet for this category
-      return SizedBox(
-        height: 240,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          itemCount: 3,
-          itemBuilder: (context, index) {
-            final demoTitles = [
-              'Artisanal Selection',
-              'Signature Collection',
-              'Handcrafted Special'
-            ];
-            final demoTags = ['New Arrival', 'Limited Edition', 'Curator\'s Pick'];
-
-            return Container(
-              width: 175,
-              margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.borderColor),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Demo visual card header
-                  Container(
-                    height: 125,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppTheme.primaryColor.withOpacity(0.08),
-                          AppTheme.lightPinkBackground,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-                    ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Icon(
-                            categoryIcon,
-                            size: 46,
-                            color: AppTheme.primaryColor.withOpacity(0.55),
-                          ),
-                        ),
-                        Positioned(
-                          top: 8,
-                          left: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              demoTags[index % demoTags.length],
-                              style: GoogleFonts.inter(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          demoTitles[index % demoTitles.length],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          demoTagline ?? 'Curating fresh $categoryDisplayName catalog...',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 10.5,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 30,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: AppTheme.primaryColor.withOpacity(0.4)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              padding: EdgeInsets.zero,
-                            ),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (context) => ProductListScreen(
-                                    category: categoryKey,
-                                    categoryDisplayName: categoryDisplayName,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Text(
-                              'Explore',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     return SizedBox(
@@ -1403,7 +1237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: const Color(0xFFF1F1F1), width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withValues(alpha: 0.03),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -1696,220 +1530,238 @@ class _HomeScreenState extends State<HomeScreen> {
               // ═══════════════════════════════════════════════════════════════
 
               // 1. Fresh Flowers
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Fresh Flowers',
-                subtitle: 'Handpicked fresh luxury blooms, roses & exotic bouquets',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'flower',
-                        categoryDisplayName: 'Fresh Flowers',
+              if (_isLoadingProducts || flowerProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Fresh Flowers',
+                  subtitle: 'Handpicked fresh luxury blooms, roses & exotic bouquets',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'flower',
+                          categoryDisplayName: 'Fresh Flowers',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                flowerProducts,
-                categoryKey: 'flower',
-                categoryDisplayName: 'Fresh Flowers',
-                categoryIcon: Icons.local_florist_rounded,
-                demoTagline: 'Fresh luxury bouquets coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  flowerProducts,
+                  categoryKey: 'flower',
+                  categoryDisplayName: 'Fresh Flowers',
+                  categoryIcon: Icons.local_florist_rounded,
+                  demoTagline: 'Fresh luxury bouquets coming soon...',
+                ),
+              ],
 
               // 2. Luxury Hampers
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Luxury Hampers',
-                subtitle: 'Curated gift boxes with flowers, chocolates & gourmet treats',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'hamper',
-                        categoryDisplayName: 'Luxury Hampers',
+              if (_isLoadingProducts || hamperProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Luxury Hampers',
+                  subtitle: 'Curated gift boxes with flowers, chocolates & gourmet treats',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'hamper',
+                          categoryDisplayName: 'Luxury Hampers',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                hamperProducts,
-                categoryKey: 'hamper',
-                categoryDisplayName: 'Luxury Hampers',
-                categoryIcon: Icons.card_giftcard_rounded,
-                demoTagline: 'Bespoke gift hampers coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  hamperProducts,
+                  categoryKey: 'hamper',
+                  categoryDisplayName: 'Luxury Hampers',
+                  categoryIcon: Icons.card_giftcard_rounded,
+                  demoTagline: 'Bespoke gift hampers coming soon...',
+                ),
+              ],
 
               // 3. Freshly Baked Cakes
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Freshly Baked Cakes',
-                subtitle: 'Artisanal handcrafted cakes for birthdays, anniversaries & celebrations',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'cake',
-                        categoryDisplayName: 'Freshly Baked Cakes',
+              if (_isLoadingProducts || cakeProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Freshly Baked Cakes',
+                  subtitle: 'Artisanal handcrafted cakes for birthdays, anniversaries & celebrations',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'cake',
+                          categoryDisplayName: 'Freshly Baked Cakes',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                cakeProducts,
-                categoryKey: 'cake',
-                categoryDisplayName: 'Freshly Baked Cakes',
-                categoryIcon: Icons.cake_rounded,
-                demoTagline: 'Oven-fresh cakes coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  cakeProducts,
+                  categoryKey: 'cake',
+                  categoryDisplayName: 'Freshly Baked Cakes',
+                  categoryIcon: Icons.cake_rounded,
+                  demoTagline: 'Oven-fresh cakes coming soon...',
+                ),
+              ],
 
               // 4. Party Specials
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Party Specials',
-                subtitle: 'Celebration props, party decor, balloons & festivity essentials',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'party specials',
-                        categoryDisplayName: 'Party Specials',
+              if (_isLoadingProducts || partySpecialProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Party Specials',
+                  subtitle: 'Celebration props, party decor, balloons & festivity essentials',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'party specials',
+                          categoryDisplayName: 'Party Specials',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                partySpecialProducts,
-                categoryKey: 'party specials',
-                categoryDisplayName: 'Party Specials',
-                categoryIcon: Icons.celebration_rounded,
-                demoTagline: 'Exciting party specials coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  partySpecialProducts,
+                  categoryKey: 'party specials',
+                  categoryDisplayName: 'Party Specials',
+                  categoryIcon: Icons.celebration_rounded,
+                  demoTagline: 'Exciting party specials coming soon...',
+                ),
+              ],
 
               // 5. Combo Packs
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Combo Packs',
-                subtitle: 'Value bouquets with cakes, plushies & chocolate pairings',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'combo pack',
-                        categoryDisplayName: 'Combo Packs',
+              if (_isLoadingProducts || comboPackProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Combo Packs',
+                  subtitle: 'Value bouquets with cakes, plushies & chocolate pairings',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'combo pack',
+                          categoryDisplayName: 'Combo Packs',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                comboPackProducts,
-                categoryKey: 'combo pack',
-                categoryDisplayName: 'Combo Packs',
-                categoryIcon: Icons.inventory_2_rounded,
-                demoTagline: 'Delightful combo sets coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  comboPackProducts,
+                  categoryKey: 'combo pack',
+                  categoryDisplayName: 'Combo Packs',
+                  categoryIcon: Icons.inventory_2_rounded,
+                  demoTagline: 'Delightful combo sets coming soon...',
+                ),
+              ],
 
               // 6. Plants & Greenery
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Plants & Greenery',
-                subtitle: 'Air-purifying plants, succulents & indoor greens',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'plants',
-                        categoryDisplayName: 'Plants & Greenery',
+              if (_isLoadingProducts || plantProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Plants & Greenery',
+                  subtitle: 'Air-purifying plants, succulents & indoor greens',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'plants',
+                          categoryDisplayName: 'Plants & Greenery',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                plantProducts,
-                categoryKey: 'plants',
-                categoryDisplayName: 'Plants & Greenery',
-                categoryIcon: Icons.yard_rounded,
-                demoTagline: 'Lush indoor plants coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  plantProducts,
+                  categoryKey: 'plants',
+                  categoryDisplayName: 'Plants & Greenery',
+                  categoryIcon: Icons.yard_rounded,
+                  demoTagline: 'Lush indoor plants coming soon...',
+                ),
+              ],
 
               // 7. Floral Jewellery
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Floral Jewellery',
-                subtitle: 'Handcrafted fresh floral ornaments for Haldi, Mehendi & Weddings',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'jewellery',
-                        categoryDisplayName: 'Floral Jewellery',
+              if (_isLoadingProducts || jewelleryProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Floral Jewellery',
+                  subtitle: 'Handcrafted fresh floral ornaments for Haldi, Mehendi & Weddings',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'jewellery',
+                          categoryDisplayName: 'Floral Jewellery',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                jewelleryProducts,
-                categoryKey: 'jewellery',
-                categoryDisplayName: 'Floral Jewellery',
-                categoryIcon: Icons.diamond_rounded,
-                demoTagline: 'Handcrafted floral jewellery coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  jewelleryProducts,
+                  categoryKey: 'jewellery',
+                  categoryDisplayName: 'Floral Jewellery',
+                  categoryIcon: Icons.diamond_rounded,
+                  demoTagline: 'Handcrafted floral jewellery coming soon...',
+                ),
+              ],
 
               // 8. Pooja Flowers (Fetched directly from backend API)
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Pooja Flowers',
-                subtitle: 'Get pooja flowers at your doorsteps',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'pooja',
-                        categoryDisplayName: 'Pooja Flowers',
+              if (_isLoadingProducts || poojaProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Pooja Flowers',
+                  subtitle: 'Get pooja flowers at your doorsteps',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'pooja',
+                          categoryDisplayName: 'Pooja Flowers',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                poojaProducts,
-                categoryKey: 'pooja',
-                categoryDisplayName: 'Pooja Flowers',
-                categoryIcon: Icons.spa_rounded,
-                demoTagline: 'Fresh sacred pooja flowers coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  poojaProducts,
+                  categoryKey: 'pooja',
+                  categoryDisplayName: 'Pooja Flowers',
+                  categoryIcon: Icons.spa_rounded,
+                  demoTagline: 'Fresh sacred pooja flowers coming soon...',
+                ),
+              ],
 
               // 9. Gifts & Keepsakes
-              const SizedBox(height: 14),
-              _buildSectionHeader(
-                'Gifts & Keepsakes',
-                subtitle: 'Thoughtful personalized giftings, keepsakes & surprise tokens',
-                onViewAll: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const ProductListScreen(
-                        category: 'gift',
-                        categoryDisplayName: 'Gifts & Keepsakes',
+              if (_isLoadingProducts || giftProducts.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildSectionHeader(
+                  'Gifts & Keepsakes',
+                  subtitle: 'Thoughtful personalized giftings, keepsakes & surprise tokens',
+                  onViewAll: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ProductListScreen(
+                          category: 'gift',
+                          categoryDisplayName: 'Gifts & Keepsakes',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              _buildHorizontalProductList(
-                giftProducts,
-                categoryKey: 'gift',
-                categoryDisplayName: 'Gifts & Keepsakes',
-                categoryIcon: Icons.redeem_rounded,
-                demoTagline: 'Unique giftings coming soon...',
-              ),
+                    );
+                  },
+                ),
+                _buildHorizontalProductList(
+                  giftProducts,
+                  categoryKey: 'gift',
+                  categoryDisplayName: 'Gifts & Keepsakes',
+                  categoryIcon: Icons.redeem_rounded,
+                  demoTagline: 'Unique giftings coming soon...',
+                ),
+              ],
 
               // Daily Flowers Subscription Banner
               const SizedBox(height: 18),
