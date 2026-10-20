@@ -260,13 +260,19 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
       }
 
       if (createdOrderId.isEmpty) {
-        createdOrderId = 'CUST-${(DateTime.now().millisecondsSinceEpoch % 9000) + 1000}';
+        final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+        final dateStr = '${istNow.year}${istNow.month.toString().padLeft(2, '0')}${istNow.day.toString().padLeft(2, '0')}';
+        final rand4 = (DateTime.now().millisecondsSinceEpoch % 9000) + 1000;
+        createdOrderId = 'CUST-$dateStr-$rand4';
       }
 
       await ApiService.saveOrderIdLocally(createdOrderId);
     } catch (e) {
       debugPrint('[CustomOrdersScreen] createCustomOrder notice: $e');
-      createdOrderId = 'CUST-${(DateTime.now().millisecondsSinceEpoch % 9000) + 1000}';
+      final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+      final dateStr = '${istNow.year}${istNow.month.toString().padLeft(2, '0')}${istNow.day.toString().padLeft(2, '0')}';
+      final rand4 = (DateTime.now().millisecondsSinceEpoch % 9000) + 1000;
+      createdOrderId = 'CUST-$dateStr-$rand4';
     }
 
     // 3. Send WhatsApp Notification summary with uploaded image links
