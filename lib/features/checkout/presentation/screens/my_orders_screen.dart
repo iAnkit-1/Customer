@@ -3,11 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flower_studio/core/models/product.dart';
-import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
@@ -58,6 +55,10 @@ class MyOrdersScreen extends StatefulWidget {
     _MyOrdersScreenState.updateCachedOrder(orderId, updates);
   }
 
+  static void clearCache() {
+    _MyOrdersScreenState.clearCachedOrders();
+  }
+
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
 }
@@ -65,9 +66,14 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   static List<Map<String, dynamic>>? _cachedOrders;
 
+  static void clearCachedOrders() {
+    _cachedOrders = null;
+  }
+
   static void addOrPrependOrder(Map<String, dynamic> newOrder) {
-    final list = _cachedOrders != null ? List<Map<String, dynamic>>.from(_cachedOrders!) : <Map<String, dynamic>>[];
     final orderId = (newOrder['orderId'] ?? newOrder['id'] ?? '').toString();
+    if (orderId.startsWith('CUST-')) return;
+    final list = _cachedOrders != null ? List<Map<String, dynamic>>.from(_cachedOrders!) : <Map<String, dynamic>>[];
     list.removeWhere((o) => (o['orderId'] ?? o['id'] ?? '').toString() == orderId);
     list.insert(0, Map<String, dynamic>.from(newOrder));
     _cachedOrders = list;
@@ -107,6 +113,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   void initState() {
     super.initState();
     if (_cachedOrders != null && _cachedOrders!.isNotEmpty) {
+      _cachedOrders!.removeWhere((o) => (o['orderId'] ?? o['id'] ?? '').toString().startsWith('CUST-'));
       _orders = _cachedOrders!;
       _isLoading = false;
     }
@@ -136,35 +143,40 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       return;
     }
 
+    // If valid in-memory cache exists and this is not a manual force pull-to-refresh,
+    // display cached orders immediately without querying Firestore (STRICTLY 0 READS).
+    if (_cachedOrders != null && _cachedOrders!.isNotEmpty && !forceRefresh) {
+      if (mounted) {
+        setState(() {
+          _isLoggedIn = true;
+          _orders = _cachedOrders!;
+          if (_totalOrders < _cachedOrders!.length) {
+            _totalOrders = _cachedOrders!.length;
+          }
+          _isLoading = false;
+          _isLoadingSubscriptions = false;
+        });
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() {
         _isLoggedIn = true;
-        if (_cachedOrders == null || forceRefresh) {
-          _isLoading = true;
-        }
+        _isLoading = true;
         _isLoadingSubscriptions = true;
       });
     }
 
     final futures = <Future>[
-      _loadSubscriptions(userId: user.uid),
+      if (_selectedTab == 1 || forceRefresh) _loadSubscriptions(userId: user.uid),
+      _loadOrders(uid: user.uid, page: _currentPage),
     ];
-
-    if (forceRefresh || _cachedOrders == null || _cachedOrders!.isEmpty) {
-      futures.add(_loadOrders(uid: user.uid));
-    } else {
-      if (mounted) {
-        setState(() {
-          _orders = _cachedOrders!;
-          _isLoading = false;
-        });
-      }
-    }
 
     await Future.wait(futures);
   }
 
-  Future<void> _loadSubscriptions({String? userId, String? userPhone}) async {
+  Future<void> _loadSubscriptions({String? userId}) async {
     try {
       final subs = await ApiService.fetchMySubscriptions(userId: userId);
       if (mounted) {
@@ -183,7 +195,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
-  Future<void> _loadOrders({String? uid, String? userId, String? userPhone, int page = 1}) async {
+  Future<void> _loadOrders({String? uid, String? userId, int page = 1}) async {
     try {
       final res = await ApiService.fetchMyOrdersPaginated(
         uid: uid ?? userId,
@@ -194,6 +206,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       final List<Map<String, dynamic>> loadedOrders = [];
       for (var item in apiOrders) {
         if (item is Map<String, dynamic>) {
+          final id = (item['orderId'] ?? item['id'] ?? '').toString();
+          final category = (item['category'] ?? '').toString().toLowerCase();
+          final pm = (item['paymentMethod'] ?? item['payment_method'] ?? '').toString().toLowerCase();
+          // Exclude custom orders from the customer's My Orders screen
+          if (id.startsWith('CUST-') || category == 'custom' || pm.contains('custom')) {
+            continue;
+          }
           loadedOrders.add(item);
         }
       }
@@ -566,6 +585,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                 setState(() {
                   _selectedTab = 1;
                 });
+                if (_subscriptions.isEmpty && !_isLoadingSubscriptions) {
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user != null && user.uid.isNotEmpty) {
+                    setState(() => _isLoadingSubscriptions = true);
+                    _loadSubscriptions(userId: user.uid);
+                  }
+                }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
@@ -1233,6 +1259,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     super.initState();
     _currentOrder = Map<String, dynamic>.from(widget.order);
     _currentStatus = (_currentOrder['orderStatus'] ?? _currentOrder['status'] ?? _currentOrder['delivery_status'] ?? 'PLACED').toString();
+
+    final items = _currentOrder['items'];
+    if (items == null || (items is List && items.isEmpty)) {
+      _fetchLiveOrderDetails();
+    }
+  }
+
+  void _fetchLiveOrderDetails() async {
+    final orderId = (_currentOrder['orderId'] ?? _currentOrder['id'] ?? '').toString();
+    if (orderId.isEmpty) return;
+    try {
+      final freshOrder = await ApiService.fetchOrderById(orderId);
+      if (freshOrder != null && mounted) {
+        setState(() {
+          _currentOrder = freshOrder;
+          _currentStatus = (freshOrder['orderStatus'] ?? freshOrder['status'] ?? _currentStatus).toString();
+        });
+        MyOrdersScreen.updateOrderInCache(orderId, freshOrder);
+      }
+    } catch (_) {}
   }
 
   bool _isCustomOrderItem(Map<String, dynamic> itemMap) {
@@ -1505,10 +1551,33 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           parsed = parsed.toUtc();
         }
         final DateTime istTime = parsed.add(const Duration(hours: 5, minutes: 30));
-        displayDate = DateFormat('dd MMM yyyy, hh:mm a').format(istTime);
+        displayDate = DateFormat('dd MMMM yyyy, hh:mm a').format(istTime);
       } catch (_) {
         displayDate = dateStr;
       }
+    }
+
+    Color statusColor;
+    Color statusBgColor;
+    final lowerStatus = orderStatus.toLowerCase();
+    if (lowerStatus.contains('delivered') || lowerStatus.contains('success')) {
+      statusColor = const Color(0xFF2E7D32);
+      statusBgColor = const Color(0xFFE8F5E9);
+    } else if (lowerStatus.contains('cancelled') || lowerStatus.contains('failed') || lowerStatus.contains('rejected')) {
+      statusColor = AppTheme.errorColor;
+      statusBgColor = const Color(0xFFFFF0F2);
+    } else if (lowerStatus.contains('out for delivery')) {
+      statusColor = const Color(0xFFE65100);
+      statusBgColor = const Color(0xFFFFF3E0);
+    } else if (lowerStatus.contains('dispatched') || lowerStatus.contains('shipped') || lowerStatus.contains('transit')) {
+      statusColor = const Color(0xFF00838F);
+      statusBgColor = const Color(0xFFE0F7FA);
+    } else if (lowerStatus.contains('pickup')) {
+      statusColor = const Color(0xFF7B1FA2);
+      statusBgColor = const Color(0xFFF3E5F5);
+    } else {
+      statusColor = const Color(0xFF2E7D32);
+      statusBgColor = const Color(0xFFE8F5E9);
     }
 
     // Address Details
@@ -1641,40 +1710,54 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Order #$orderId',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF0F2),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppTheme.errorColor, width: 1),
-                          ),
-                          child: Text(
-                            orderStatus.toUpperCase(),
-                            style: GoogleFonts.inter(
-                              color: AppTheme.errorColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                    Text(
+                      'Order #$orderId',
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: statusBgColor,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: statusColor.withValues(alpha: 0.3), width: 1),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            'Current Status: ${orderStatus.toUpperCase()}',
+                            style: GoogleFonts.inter(
+                              color: statusColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     if (displayDate.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Text(
                         'Placed on $displayDate',
-                        style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600),
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ],

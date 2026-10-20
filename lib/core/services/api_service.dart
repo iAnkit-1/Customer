@@ -69,7 +69,7 @@ class ApiService {
         final filename = clean.split('/').last;
         final folder = (clean.contains('subscription-plans') || clean.contains('subscription_plans'))
             ? 'subscription-plans'
-            : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+            : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_') || filename.startsWith('custom_'))
                 ? 'custom-orders'
                 : 'product-images';
         if (filename.isNotEmpty) {
@@ -84,7 +84,7 @@ class ApiService {
     final filename = clean.split('/').last;
     final folder = (clean.contains('subscription-plans') || clean.contains('subscription_plans'))
         ? 'subscription-plans'
-        : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_'))
+        : (clean.contains('custom-orders') || clean.contains('custom_orders') || filename.startsWith('order_') || filename.startsWith('custom_'))
             ? 'custom-orders'
             : 'product-images';
     if (filename.isNotEmpty) {
@@ -626,6 +626,29 @@ class ApiService {
       cursor: cursor,
     );
     return result['orders'] as List<dynamic>? ?? [];
+  }
+
+  /// Fetch a single order by ID from backend API
+  static Future<Map<String, dynamic>?> fetchOrderById(String orderId) async {
+    final cleanId = orderId.trim();
+    if (cleanId.isEmpty) return null;
+
+    final uri = Uri.parse('$baseUrl/orders/${Uri.encodeComponent(cleanId)}');
+    try {
+      final headers = await getAuthHeaders();
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 12));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['order'] is Map<String, dynamic>) {
+          return data['order'] as Map<String, dynamic>;
+        } else if (data['order'] is Map) {
+          return Map<String, dynamic>.from(data['order'] as Map);
+        }
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchOrderById notice: $e');
+    }
+    return null;
   }
 
   /// Store order ID locally in shared preferences (for tracking)
@@ -1237,11 +1260,19 @@ class ApiService {
 
             if (putRes.statusCode == 200 || putRes.statusCode == 204) {
               return resolveImageUrl(publicUrl);
+            } else {
+              debugPrint('[ApiService] uploadImageToR2 PUT returned status ${putRes.statusCode}, body: ${putRes.body}');
             }
-          } catch (_) {}
+          } catch (putErr) {
+            debugPrint('[ApiService] uploadImageToR2 PUT error: $putErr');
+          }
         }
+      } else {
+        debugPrint('[ApiService] uploadImageToR2 presigned returned status ${presignedRes.statusCode}, body: ${presignedRes.body}');
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ApiService] uploadImageToR2 presigned error: $e');
+    }
 
     // Fallback: direct upload via backend
     try {
@@ -1264,6 +1295,8 @@ class ApiService {
         if (publicUrl != null) {
           return resolveImageUrl(publicUrl);
         }
+      } else {
+        debugPrint('[ApiService] uploadImageToR2 direct fallback returned status ${directRes.statusCode}, body: ${directRes.body}');
       }
     } catch (e) {
       debugPrint('[ApiService] uploadImageToR2 fallback error: $e');

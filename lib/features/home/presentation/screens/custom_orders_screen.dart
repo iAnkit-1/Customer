@@ -12,7 +12,6 @@ import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
-import 'package:flower_studio/features/checkout/presentation/screens/order_success_screen.dart';
 
 class CustomOrdersScreen extends StatefulWidget {
   final String? initialCategory;
@@ -220,10 +219,18 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
       final img = _selectedImages[i];
       try {
         final bytes = await img.readAsBytes();
-        final ext = img.name.contains('.') ? img.name.split('.').last : 'jpg';
+        final rawExt = img.name.contains('.') ? img.name.split('.').last.toLowerCase() : 'jpg';
+        final ext = (rawExt == 'jpeg') ? 'jpg' : rawExt;
+        final contentType = (ext == 'png')
+            ? 'image/png'
+            : ((ext == 'webp')
+                ? 'image/webp'
+                : ((ext == 'gif') ? 'image/gif' : 'image/jpeg'));
+
         final uploadedUrl = await ApiService.uploadImageToR2(
           bytes: bytes,
           fileName: 'custom_order_${DateTime.now().millisecondsSinceEpoch}_$i.$ext',
+          contentType: contentType,
           folder: 'custom-orders',
         );
         if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
@@ -265,8 +272,6 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
         final rand4 = (DateTime.now().millisecondsSinceEpoch % 9000) + 1000;
         createdOrderId = 'CUST-$dateStr-$rand4';
       }
-
-      await ApiService.saveOrderIdLocally(createdOrderId);
     } catch (e) {
       debugPrint('[CustomOrdersScreen] createCustomOrder notice: $e');
       final istNow = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
@@ -275,11 +280,16 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
       createdOrderId = 'CUST-$dateStr-$rand4';
     }
 
-    // 3. Send WhatsApp Notification summary with uploaded image links
+    // 3. Build WhatsApp Notification summary with all uploaded CDN image links
     final formattedDate = DateFormat('dd MMM yyyy').format(_deliveryDate);
-    final String imageLinksSection = uploadedCdnUrls.isNotEmpty
-        ? '\n📸 *Uploaded Reference Photos (${uploadedCdnUrls.length}):*\n${uploadedCdnUrls.map((u) => '• $u').join('\n')}\n'
-        : (_selectedImages.isNotEmpty ? '📸 *Reference Images attached:* ${_selectedImages.length} image(s)\n' : '');
+    final StringBuffer imagesBuffer = StringBuffer();
+    if (uploadedCdnUrls.isNotEmpty) {
+      imagesBuffer.writeln('\n📸 *Reference Photos (${uploadedCdnUrls.length}):*');
+      for (int i = 0; i < uploadedCdnUrls.length; i++) {
+        imagesBuffer.writeln('${i + 1}. ${uploadedCdnUrls[i]}');
+      }
+      imagesBuffer.writeln('━━━━━━━━━━━━━━━━━━━━');
+    }
 
     final msg = '''✨ *NEW CUSTOM FLORAL ORDER PLACED* ✨
 ━━━━━━━━━━━━━━━━━━━━
@@ -294,16 +304,22 @@ $desc
 ━━━━━━━━━━━━━━━━━━━━
 👤 *Customer Name:* $name
 📱 *Phone:* $phone
-${address.isNotEmpty ? '📍 *Delivery Location:* $address\n' : ''}$imageLinksSection━━━━━━━━━━━━━━━━━━━━
-_Placed via Flower Studio Custom Studio_''';
+${address.isNotEmpty ? '📍 *Delivery Location:* $address\n━━━━━━━━━━━━━━━━━━━━\n' : ''}${imagesBuffer.toString()}_Placed via Flower Studio Custom Studio_''';
 
     final whatsappUrl = Uri.parse('https://wa.me/919335401435?text=${Uri.encodeComponent(msg)}');
 
+    // 4. Redirect directly to WhatsApp without going to OrderSuccessScreen
     try {
-      if (await canLaunchUrl(whatsappUrl)) {
-        await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+      final launched = await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+      if (!launched) {
+        await launchUrl(whatsappUrl, mode: LaunchMode.platformDefault);
       }
-    } catch (_) {}
+    } catch (launchErr) {
+      debugPrint('[CustomOrdersScreen] WhatsApp launch error: $launchErr');
+      try {
+        await launchUrl(whatsappUrl, mode: LaunchMode.platformDefault);
+      } catch (_) {}
+    }
 
     if (!mounted) return;
 
@@ -312,32 +328,19 @@ _Placed via Flower Studio Custom Studio_''';
       _uploadStatusText = '';
     });
 
-    // 4. Navigate to Order Success Screen showing order status 'PENDING REVIEW'
-    if (createdOrderId.isNotEmpty) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => OrderSuccessScreen(
-            databaseOrderId: createdOrderId,
-            paymentMethod: 'Custom Floral Order',
-            paymentStatus: 'PENDING_REVIEW',
-            orderStatus: 'PENDING_REVIEW',
-            recipientName: name,
-            deliveryAddress: address,
-            grandTotal: _approxBudget,
-          ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Your custom order has been submitted! Opening WhatsApp... 🌸',
+          style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.white),
         ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Your custom order has been placed successfully! 🌸',
-            style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: const Color(0xFF2E7D32),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        backgroundColor: const Color(0xFF2E7D32),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+
+    if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
   }

@@ -385,9 +385,44 @@ class _PaymentScreenState extends State<PaymentScreen> {
     required String orderStatus,
     required double grandTotal,
   }) {
-    // Clear cart
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    cartProvider.clearCart();
+
+    // 1. Snapshot and map all items with complete images and details BEFORE clearing cart!
+    final List<Map<String, dynamic>> mappedItems = widget.cartItems.map((ci) {
+      final img = ci.product.images.isNotEmpty ? ci.product.images.first : '';
+      return {
+        'productId': ci.product.id,
+        'productTitle': ci.product.title,
+        'productName': ci.product.title,
+        'quantity': ci.quantity,
+        'price': ci.product.salePrice,
+        'orderPrice': ci.product.salePrice,
+        'listingPrice': ci.product.mrp > 0 ? ci.product.mrp : ci.product.salePrice,
+        'productImage': img,
+        'imageUrl': img,
+        'images': ci.product.images,
+        'deliverySlot': ci.deliverySlot,
+        'deliveryDate': ci.deliveryDate?.toIso8601String().split('T').first,
+        'category': ci.product.category,
+        'addons': ci.addOns.map((ao) => {
+          'productId': ao.product.id,
+          'productTitle': ao.product.title,
+          'quantity': ao.quantity,
+          'orderPrice': ao.product.salePrice,
+          'listingPrice': ao.product.mrp,
+          'product': {
+            'id': ao.product.id,
+            'title': ao.product.title,
+            'price': ao.product.salePrice,
+            'salePrice': ao.product.salePrice,
+            'listingPrice': ao.product.mrp,
+            'mrp': ao.product.mrp,
+            'imageUrl': ao.product.images.isNotEmpty ? ao.product.images.first : '',
+            'productImage': ao.product.images.isNotEmpty ? ao.product.images.first : '',
+          }
+        }).toList(),
+      };
+    }).toList();
 
     final orderMap = {
       'id': orderId,
@@ -398,21 +433,24 @@ class _PaymentScreenState extends State<PaymentScreen> {
       'recipientName': widget.recipientName,
       'recipientPhone': widget.recipientPhone,
       'deliveryAddress': widget.deliveryAddress,
+      'itemsSubtotal': widget.itemsSubtotal,
+      'deliveryCharges': widget.deliveryTotal + (_selectedPaymentMethod == 'cod' ? _effectiveCodHandlingFee : 0),
+      'couponCode': cartProvider.appliedCouponCode,
+      'couponDiscount': cartProvider.couponDiscount,
       'grandTotal': grandTotal,
       'createdAt': DateTime.now().toIso8601String(),
-      'items': widget.cartItems.map((ci) => {
-        'productId': ci.product.id,
-        'productTitle': ci.product.title,
-        'quantity': ci.quantity,
-        'price': ci.product.salePrice,
-        'orderPrice': ci.product.salePrice,
-        'listingPrice': ci.product.mrp,
-        'productImage': ci.product.images.isNotEmpty ? ci.product.images.first : '',
-        'imageUrl': ci.product.images.isNotEmpty ? ci.product.images.first : '',
-        'deliverySlot': ci.deliverySlot,
-        'deliveryDate': ci.deliveryDate?.toIso8601String().split('T').first,
-      }).toList(),
+      'deliveryDetails': {
+        'fullAddress': widget.deliveryAddress,
+        'recipientName': widget.recipientName,
+        'recipientPhone': widget.recipientPhone,
+        'latitude': widget.latitude,
+        'longitude': widget.longitude,
+      },
+      'items': mappedItems,
     };
+
+    // 2. Now safe to clear cart
+    cartProvider.clearCart();
 
     MyOrdersScreen.prependOrderToCache(orderMap);
 

@@ -52,21 +52,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
     _orderStatus = widget.orderStatus;
     _grandTotal = widget.grandTotal;
 
-    final orderMap = widget.initialOrder ?? {
-      'id': _orderId,
-      'orderId': _orderId,
-      'recipientName': _recipientName,
-      'deliveryAddress': _deliveryAddress,
-      'paymentMethod': _paymentMethod,
-      'paymentStatus': _paymentStatus,
-      'orderStatus': _orderStatus,
-      'grandTotal': _grandTotal,
-      'createdAt': DateTime.now().toIso8601String(),
-      'items': [],
-    };
-    MyOrdersScreen.prependOrderToCache(orderMap);
-
     if (widget.initialOrder != null) {
+      MyOrdersScreen.prependOrderToCache(widget.initialOrder!);
       _isLoading = false;
     } else {
       _fetchDetails();
@@ -319,20 +306,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                       height: 48,
                       child: ElevatedButton(
                         onPressed: () {
-                          final orderMap = widget.initialOrder ?? {
-                            'id': _orderId,
-                            'orderId': _orderId,
-                            'recipientName': _recipientName,
-                            'deliveryAddress': _deliveryAddress,
-                            'paymentMethod': _paymentMethod,
-                            'paymentStatus': _paymentStatus,
-                            'orderStatus': _orderStatus,
-                            'grandTotal': _grandTotal,
-                            'createdAt': DateTime.now().toIso8601String(),
-                            'items': [],
-                          };
-                          MyOrdersScreen.prependOrderToCache(orderMap);
-
+                          // Keep cached orders intact so MyOrdersScreen renders immediately with 0 Firestore reads
                           Navigator.of(context).pushAndRemoveUntil(
                             MaterialPageRoute(builder: (context) => const MainNavigationScreen(initialIndex: 3)),
                             (route) => false,
