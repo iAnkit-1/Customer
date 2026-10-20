@@ -260,7 +260,20 @@ class _SubscriptionDetailsScreenState extends State<SubscriptionDetailsScreen> {
 
       final subscriptionId = orderRes['subscriptionId']?.toString() ?? '';
       final razorpayOrderId = orderRes['razorpayOrderId']?.toString() ?? '';
-      final keyId = orderRes['keyId']?.toString() ?? 'rzp_live_Tlujw9WTMvsKVD';
+      final keyId = (orderRes['keyId']?.toString() ?? '').trim();
+
+      if (keyId.isEmpty) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Payment configuration error: Missing Gateway Key. Please try again later.'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
       final double totalAmount = (orderRes['amount'] != null)
           ? ((orderRes['amount'] as num) / 100).toDouble()
           : widget.plan.salePrice;

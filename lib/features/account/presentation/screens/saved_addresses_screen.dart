@@ -58,9 +58,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       }
 
       // 2. Fetch live addresses from backend API
-      if (_userPhone.isNotEmpty) {
+      final identifier = _userPhone.isNotEmpty ? _userPhone : (FirebaseAuth.instance.currentUser?.uid ?? '');
+      if (identifier.isNotEmpty) {
         try {
-          final profile = await ApiService.getUserProfile(_userPhone);
+          final profile = await ApiService.getUserProfile(identifier);
           if (profile != null) {
             final rawAddresses = profile['addresses'] as List<dynamic>? ?? [];
             for (var item in rawAddresses) {

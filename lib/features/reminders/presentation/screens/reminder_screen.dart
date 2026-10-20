@@ -72,21 +72,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       }
 
       // Fetch user's reminders array from backend
-      List<Map<String, dynamic>> list = await ApiService.fetchUserReminders(phone: phone, userId: userId);
-
-      // Fallback check against user profile's reminders array
-      if (list.isEmpty && phone.isNotEmpty) {
-        try {
-          final profile = await ApiService.getUserProfile(phone);
-          if (profile != null && profile['reminders'] is List) {
-            final rawReminders = profile['reminders'] as List<dynamic>;
-            list = rawReminders
-                .whereType<Map<String, dynamic>>()
-                .map((r) => Map<String, dynamic>.from(r))
-                .toList();
-          }
-        } catch (_) {}
-      }
+      final List<Map<String, dynamic>> list = await ApiService.fetchUserReminders(phone: phone, userId: userId);
 
       if (!mounted) return;
 

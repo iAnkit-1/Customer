@@ -138,7 +138,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                         height: 80,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFF2E7D32).withOpacity(0.1),
+                          color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
                         ),
                         child: const Icon(
                           Icons.check_circle,
@@ -177,7 +177,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                         border: Border.all(color: const Color(0xFFEEEEEE)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.02),
+                            color: Colors.black.withValues(alpha: 0.02),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -212,8 +212,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: isPaid
-                                      ? const Color(0xFF2E7D32).withOpacity(0.1)
-                                      : const Color(0xFFED6C02).withOpacity(0.1),
+                                      ? const Color(0xFF2E7D32).withValues(alpha: 0.1)
+                                      : const Color(0xFFED6C02).withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(

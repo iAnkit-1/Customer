@@ -1887,55 +1887,59 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _savedAddresses.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final address = _savedAddresses[index];
-            final bool isSelected = _selectedAddress?.id == address.id;
+        RadioGroup<String>(
+          groupValue: _selectedAddress?.id,
+          onChanged: (val) {
+            if (val != null) {
+              final address = _savedAddresses.firstWhere((a) => a.id == val, orElse: () => _savedAddresses.first);
+              setState(() {
+                _selectedAddress = address;
+                _populateFormFromAddress(address);
+              });
+            }
+          },
+          child: ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _savedAddresses.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final address = _savedAddresses[index];
+              final bool isSelected = _selectedAddress?.id == address.id;
 
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedAddress = address;
-                  _populateFormFromAddress(address);
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isSelected ? _primaryPink : _softBorderColor,
-                    width: isSelected ? 1.5 : 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedAddress = address;
+                    _populateFormFromAddress(address);
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected ? _primaryPink : _softBorderColor,
+                      width: isSelected ? 1.5 : 1,
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Radio<String>(
-                          value: address.id,
-                          groupValue: _selectedAddress?.id,
-                          activeColor: _primaryPink,
-                          onChanged: (val) {
-                            setState(() {
-                              _selectedAddress = address;
-                              _populateFormFromAddress(address);
-                            });
-                          },
-                        ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Radio<String>(
+                            value: address.id,
+                            activeColor: _primaryPink,
+                          ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
@@ -2042,7 +2046,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
             );
           },
         ),
-      ],
+      ),
+    ],
     );
   }
 

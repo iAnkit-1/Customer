@@ -11,7 +11,7 @@ class FavoritesProvider extends ChangeNotifier {
 
   final Set<String> _favoriteIds = {};
   final Map<String, Product> _favoriteProductsMap = {};
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   FavoritesProvider() {
     _init();

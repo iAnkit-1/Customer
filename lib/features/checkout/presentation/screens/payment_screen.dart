@@ -291,7 +291,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final String orderId = orderRes['orderId'];
 
       if (_selectedPaymentMethod == 'cod') {
-        await ApiService.saveOrderIdLocally(orderId);
         if (!mounted) return;
         setState(() {
           _isProcessing = false;
@@ -311,7 +310,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
         final razorpayOrderId = orderRes['razorpayOrderId'];
         final isSimulated = orderRes['isSimulated'] ?? false;
-        final keyId = orderRes['keyId'] ?? 'rzp_live_Tlujw9WTMvsKVD';
+        final String keyId = (orderRes['keyId']?.toString() ?? '').trim();
+
+        if (keyId.isEmpty) {
+          _showErrorSnackBar('Payment configuration error: Missing Gateway Key.');
+          return;
+        }
 
         // Opens official Razorpay SDK checkout UI directly
         _openOfficialRazorpayCheckout(
@@ -354,7 +358,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (verifyRes['success']) {
         final double totalToPay = _selectedPaymentMethod == 'cod' ? (widget.grandTotal + _codHandlingFee) : widget.grandTotal;
         
-        await ApiService.saveOrderIdLocally(orderId);
         if (!mounted) return;
         setState(() {
           _isProcessing = false;
@@ -638,7 +641,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         border: Border.all(color: const Color(0xFFEEEEEE)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -661,7 +664,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.08),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -787,125 +790,127 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Option 1: Razorpay Online (UPI / Card / NetBanking)
-          InkWell(
-            onTap: () {
-              setState(() {
-                _selectedPaymentMethod = 'online';
-              });
+          RadioGroup<String>(
+            groupValue: _selectedPaymentMethod,
+            onChanged: (val) {
+              if (val != null) {
+                setState(() {
+                  _selectedPaymentMethod = val;
+                });
+              }
             },
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _selectedPaymentMethod == 'online' ? AppTheme.primaryColor.withOpacity(0.05) : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _selectedPaymentMethod == 'online' ? AppTheme.primaryColor : Colors.grey.shade300,
-                  width: _selectedPaymentMethod == 'online' ? 1.5 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Radio<String>(
-                    value: 'online',
-                    groupValue: _selectedPaymentMethod,
-                    activeColor: AppTheme.primaryColor,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedPaymentMethod = val!;
-                      });
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              children: [
+                // Option 1: Razorpay Online (UPI / Card / NetBanking)
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _selectedPaymentMethod = 'online';
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _selectedPaymentMethod == 'online' ? AppTheme.primaryColor.withValues(alpha: 0.05) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _selectedPaymentMethod == 'online' ? AppTheme.primaryColor : Colors.grey.shade300,
+                        width: _selectedPaymentMethod == 'online' ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          'Pay Online via Razorpay',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: Colors.black87,
+                        Radio<String>(
+                          value: 'online',
+                          activeColor: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Pay Online via Razorpay',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Google Pay, PhonePe, Paytm, Cards, Net Banking & Wallets',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Google Pay, PhonePe, Paytm, Cards, Net Banking & Wallets',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
+                        const Icon(Icons.lock_outline, size: 18, color: Color(0xFF6A8E4E)),
                       ],
                     ),
                   ),
-                  const Icon(Icons.lock_outline, size: 18, color: Color(0xFF6A8E4E)),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // Option 2: Cash on Delivery (COD)
-          InkWell(
-            onTap: () {
-              setState(() {
-                _selectedPaymentMethod = 'cod';
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _selectedPaymentMethod == 'cod' ? AppTheme.primaryColor.withOpacity(0.05) : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _selectedPaymentMethod == 'cod' ? AppTheme.primaryColor : Colors.grey.shade300,
-                  width: _selectedPaymentMethod == 'cod' ? 1.5 : 1,
                 ),
-              ),
-              child: Row(
-                children: [
-                  Radio<String>(
-                    value: 'cod',
-                    groupValue: _selectedPaymentMethod,
-                    activeColor: AppTheme.primaryColor,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedPaymentMethod = val!;
-                      });
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+                const SizedBox(height: 10),
+
+                // Option 2: Cash on Delivery (COD)
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _selectedPaymentMethod = 'cod';
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _selectedPaymentMethod == 'cod' ? AppTheme.primaryColor.withValues(alpha: 0.05) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _selectedPaymentMethod == 'cod' ? AppTheme.primaryColor : Colors.grey.shade300,
+                        width: _selectedPaymentMethod == 'cod' ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          'Cash on Delivery (COD)',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: Colors.black87,
+                        Radio<String>(
+                          value: 'cod',
+                          activeColor: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Cash on Delivery (COD)',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _effectiveCodHandlingFee > 0
+                                    ? 'Pay cash/UPI at delivery (+₹${_effectiveCodHandlingFee.toStringAsFixed(0)} handling fee)'
+                                    : 'Pay cash/UPI at delivery (COD fee waived with chosen delivery slot)',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _effectiveCodHandlingFee > 0
-                              ? 'Pay cash/UPI at delivery (+₹${_effectiveCodHandlingFee.toStringAsFixed(0)} handling fee)'
-                              : 'Pay cash/UPI at delivery (COD fee waived with chosen delivery slot)',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
+                        const Icon(Icons.local_shipping_outlined, size: 18, color: Colors.grey),
                       ],
                     ),
                   ),
-                  const Icon(Icons.local_shipping_outlined, size: 18, color: Colors.grey),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -960,7 +965,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         border: Border.all(color: const Color(0xFFEEEEEE)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),

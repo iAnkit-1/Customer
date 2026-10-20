@@ -521,7 +521,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 child: Icon(
                                   Icons.add,
-                                  color: canAdd ? Colors.white : Colors.white.withOpacity(0.35),
+                                  color: canAdd ? Colors.white : Colors.white.withValues(alpha: 0.35),
                                   size: 12,
                                 ),
                               ),

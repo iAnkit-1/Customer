@@ -44,7 +44,7 @@ class TermsConditionsScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: oliveGreen.withOpacity(0.1),
+                          color: oliveGreen.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.gavel_outlined, color: oliveGreen, size: 24),

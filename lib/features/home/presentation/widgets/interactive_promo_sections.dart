@@ -90,10 +90,10 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFFFCC80).withOpacity(0.8), width: 1.5),
+        border: Border.all(color: const Color(0xFFFFCC80).withValues(alpha: 0.8), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE65100).withOpacity(0.08),
+            color: const Color(0xFFE65100).withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -115,7 +115,7 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFE65100).withOpacity(0.3),
+                        color: const Color(0xFFE65100).withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -207,7 +207,7 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
                     margin: const EdgeInsets.only(right: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : Colors.white.withOpacity(0.6),
+                      color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected ? (plan['color'] as Color) : Colors.transparent,
@@ -216,7 +216,7 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: (plan['color'] as Color).withOpacity(0.18),
+                                color: (plan['color'] as Color).withValues(alpha: 0.18),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -241,7 +241,7 @@ class _DailyFlowersInteractiveSectionState extends State<DailyFlowersInteractive
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: (plan['color'] as Color).withOpacity(0.12),
+                                color: (plan['color'] as Color).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -390,10 +390,10 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFB39DDB).withOpacity(0.8), width: 1.5),
+        border: Border.all(color: const Color(0xFFB39DDB).withValues(alpha: 0.8), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6A11CB).withOpacity(0.08),
+            color: const Color(0xFF6A11CB).withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -415,7 +415,7 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF6A11CB).withOpacity(0.3),
+                      color: const Color(0xFF6A11CB).withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -474,7 +474,7 @@ class _CustomOrdersInteractiveSectionState extends State<CustomOrdersInteractive
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.7),
+              color: Colors.white.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(

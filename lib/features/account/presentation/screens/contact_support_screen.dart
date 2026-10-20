@@ -76,7 +76,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: oliveGreen.withOpacity(0.25),
+                    color: oliveGreen.withValues(alpha: 0.25),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -90,7 +90,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.headset_mic_rounded, color: Colors.white, size: 24),
@@ -109,7 +109,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   const SizedBox(height: 10),
                   Text(
                     'Have an inquiry about your bouquet, customization, or corporate delivery? Reach our dedicated support team directly.',
-                    style: GoogleFonts.inter(fontSize: 13, height: 1.45, color: Colors.white.withOpacity(0.9)),
+                    style: GoogleFonts.inter(fontSize: 13, height: 1.45, color: Colors.white.withValues(alpha: 0.9)),
                   ),
                 ],
               ),
@@ -233,7 +233,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: iconBgColor.withOpacity(0.12),
+                    color: iconBgColor.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon, color: iconBgColor, size: 22),
@@ -263,7 +263,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: oliveGreen.withOpacity(0.1),
+                    color: oliveGreen.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

@@ -1312,10 +1312,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
 
     // Attempt to fetch matching product from DB
     Product? targetProduct;
-    try {
-      final dbProducts = await ApiService.fetchProductsFromDb();
-      targetProduct = dbProducts.firstWhere((p) => p.id == productId, orElse: () => dbProducts.first);
-    } catch (_) {}
+    if (productId.isNotEmpty) {
+      try {
+        targetProduct = await ApiService.fetchProductById(productId);
+      } catch (_) {}
+    }
 
     targetProduct ??= Product(
       id: productId.isNotEmpty ? productId : 'p1',

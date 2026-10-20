@@ -70,6 +70,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     );
 
     if (confirmed != true) return;
+    if (!mounted) return;
 
     setState(() => _isProcessing = true);
 

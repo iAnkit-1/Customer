@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flower_studio/core/models/product.dart';
 
 class ApiService {
@@ -198,34 +199,16 @@ class ApiService {
         await saveUserSession(user, token);
         return data;
       } else {
-        final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-        final user = {
-          'uid': currentUid,
-          'fullName': fullName ?? '',
-          'phoneNumber': phoneNumber,
-          'email': email ?? '',
-        };
-        await saveUserSession(user, idToken);
         return {
-          'success': true,
-          'token': idToken,
-          'user': user,
+          'success': false,
+          'message': data['message'] ?? 'Token verification failed on server.',
         };
       }
     } catch (e) {
-      debugPrint('verifyFirebaseToken notice: $e');
-      final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-      final user = {
-        'uid': currentUid,
-        'fullName': fullName ?? '',
-        'phoneNumber': phoneNumber,
-        'email': email ?? '',
-      };
-      await saveUserSession(user, idToken);
+      debugPrint('verifyFirebaseToken error: $e');
       return {
-        'success': true,
-        'token': idToken,
-        'user': user,
+        'success': false,
+        'message': e.toString(),
       };
     }
   }
@@ -326,7 +309,7 @@ class ApiService {
 
   /// Submit daily flower subscription request to backend API
   static Future<Map<String, dynamic>> submitSubscription(Map<String, dynamic> data) async {
-    final url = Uri.parse('$baseUrl/orders/subscriptions');
+    final url = Uri.parse('$baseUrl/subscriptions/create-order');
     try {
       final headers = await getAuthHeaders();
       final response = await http.post(
@@ -385,6 +368,18 @@ class ApiService {
     await prefs.remove('user_email');
     await prefs.remove('user_token');
     await prefs.remove('login_timestamp');
+
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      debugPrint('[ApiService] Notice signing out of FirebaseAuth: $e');
+    }
+
+    try {
+      await GoogleSignIn().signOut();
+    } catch (e) {
+      debugPrint('[ApiService] Notice signing out of GoogleSignIn: $e');
+    }
   }
 
   static List<Product>? _cachedProducts;
@@ -651,19 +646,6 @@ class ApiService {
     return null;
   }
 
-  /// Store order ID locally in shared preferences (for tracking)
-  static Future<void> saveOrderIdLocally(String orderId) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final orderIds = prefs.getStringList('placed_orders') ?? [];
-      if (!orderIds.contains(orderId)) {
-        orderIds.add(orderId);
-        await prefs.setStringList('placed_orders', orderIds);
-      }
-    } catch (e) {
-      debugPrint('Failed to save order ID locally: $e');
-    }
-  }
 
   /// Cancel an order (Owner customer or staff)
   static Future<Map<String, dynamic>> cancelOrder(String orderId) async {

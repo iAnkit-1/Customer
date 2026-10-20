@@ -190,8 +190,7 @@ class _LocationMapPickerState extends State<LocationMapPicker> {
     final double y = viewportHeight / 2 - canvasCenterY;
 
     setState(() {
-      _transformationController.value = Matrix4.identity()
-        ..translate(x, y);
+      _transformationController.value = Matrix4.translationValues(x, y, 0.0);
     });
   }
 
@@ -330,7 +329,7 @@ class _LocationMapPickerState extends State<LocationMapPicker> {
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, -2)),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, -2)),
               ],
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
@@ -358,7 +357,7 @@ class _LocationMapPickerState extends State<LocationMapPicker> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            _currentResolvedPlace.city + ', ' + _currentResolvedPlace.state + ' - ' + _currentResolvedPlace.pincode,
+                            '${_currentResolvedPlace.city}, ${_currentResolvedPlace.state} - ${_currentResolvedPlace.pincode}',
                             style: GoogleFonts.inter(fontSize: 12.5, color: Colors.grey.shade700),
                           ),
                         ],
@@ -463,7 +462,7 @@ class _MapPainter extends CustomPainter {
     }
 
     // Draw place dots & labels
-    paint.color = AppTheme.primaryColor.withOpacity(0.6);
+    paint.color = AppTheme.primaryColor.withValues(alpha: 0.6);
     paint.style = PaintingStyle.fill;
 
     for (var place in presetPlaces) {
@@ -480,7 +479,7 @@ class _MapPainter extends CustomPainter {
           color: Colors.black87,
           fontSize: 10,
           fontWeight: FontWeight.bold,
-          backgroundColor: Colors.white.withOpacity(0.85),
+          backgroundColor: Colors.white.withValues(alpha: 0.85),
         ),
       );
       final textPainter = TextPainter(

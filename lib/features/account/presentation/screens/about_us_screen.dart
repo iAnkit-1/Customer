@@ -41,7 +41,7 @@ class AboutUsScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Colors.black.withOpacity(0.65),
+                      Colors.black.withValues(alpha: 0.65),
                       Colors.transparent,
                     ],
                     begin: Alignment.bottomCenter,
@@ -67,7 +67,7 @@ class AboutUsScreen extends StatelessWidget {
                       'By Pushpraj • Art of Gifting & Botanical Luxury',
                       style: GoogleFonts.inter(
                         fontSize: 13,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -163,9 +163,9 @@ class AboutUsScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: oliveGreen.withOpacity(0.08),
+                      color: oliveGreen.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: oliveGreen.withOpacity(0.2)),
+                      border: Border.all(color: oliveGreen.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       children: [
@@ -213,7 +213,7 @@ class AboutUsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: oliveGreen.withOpacity(0.12),
+              color: oliveGreen.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: oliveGreen, size: 22),

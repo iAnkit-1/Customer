@@ -14,7 +14,6 @@ class AppUpdateService {
       'market://details?id=com.flowerstudiobypushpraj.app';
 
   static bool _isChecking = false;
-  static bool _updateFlowTriggered = false;
 
   /// Retrieves current installed package info (version & build number)
   static Future<PackageInfo?> getPackageInfo() async {
@@ -73,7 +72,6 @@ class AppUpdateService {
 
       // Case 2: New update is available
       if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
-        _updateFlowTriggered = true;
 
         if (forceImmediate && updateInfo.immediateUpdateAllowed) {
           debugPrint('[AppUpdateService] Starting Immediate In-App Update flow...');

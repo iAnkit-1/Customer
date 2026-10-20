@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/utils/auth_guard.dart';
@@ -62,8 +63,9 @@ class _AccountScreenState extends State<AccountScreen> {
         String name = cartProvider.userName.isNotEmpty ? cartProvider.userName : prefs.getString('user_name') ?? '';
         String email = cartProvider.userEmail.isNotEmpty ? cartProvider.userEmail : prefs.getString('user_email') ?? 'Configure profile';
 
-        if (phone.isNotEmpty) {
-          final liveProfile = await ApiService.getUserProfile(phone);
+        final userIdentifier = phone.isNotEmpty ? phone : (FirebaseAuth.instance.currentUser?.uid ?? '');
+        if (userIdentifier.isNotEmpty) {
+          final liveProfile = await ApiService.getUserProfile(userIdentifier);
           if (liveProfile != null) {
             name = liveProfile['fullName'] ?? name;
             email = liveProfile['email'] ?? email;

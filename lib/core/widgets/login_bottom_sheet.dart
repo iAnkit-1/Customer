@@ -692,6 +692,19 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
 
     if (!mounted) return;
 
+    if (authRes['success'] != true) {
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authRes['message'] ?? 'Authentication failed on server.'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
     final userMap =
         authRes['user'] as Map<String, dynamic>?;
 

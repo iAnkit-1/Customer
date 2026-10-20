@@ -1154,7 +1154,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     color: const Color(0xFFFFF0F5),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppTheme.accentPink.withOpacity(0.6),
+                      color: AppTheme.accentPink.withValues(alpha: 0.6),
                     ),
                   ),
                   child: Row(
@@ -1253,7 +1253,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     border: Border.all(
                       color: AppTheme.secondaryColor
-                          .withOpacity(0.3),
+                          .withValues(alpha: 0.3),
                     ),
                   ),
                   child: Column(
@@ -1640,12 +1640,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white
-                          .withOpacity(0.85),
+                          .withValues(alpha: 0.85),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black
-                              .withOpacity(0.08),
+                              .withValues(alpha: 0.08),
                           blurRadius: 8,
                         ),
                       ],
@@ -1676,12 +1676,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         decoration:
                             BoxDecoration(
                           color: Colors.white
-                              .withOpacity(0.85),
+                              .withValues(alpha: 0.85),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black
-                                  .withOpacity(0.08),
+                                  .withValues(alpha: 0.08),
                               blurRadius: 8,
                             ),
                           ],
@@ -1705,8 +1705,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                     GestureDetector(
                       onTap: () {
-                        Share.share(
-                          'Check out ${product.title} on Flower Studio! ❤️',
+                        SharePlus.instance.share(
+                          ShareParams(
+                            text: 'Check out ${product.title} on Flower Studio! ❤️',
+                          ),
                         );
                       },
                       child: Container(
@@ -1717,12 +1719,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         decoration:
                             BoxDecoration(
                           color: Colors.white
-                              .withOpacity(0.85),
+                              .withValues(alpha: 0.85),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black
-                                  .withOpacity(0.08),
+                                  .withValues(alpha: 0.08),
                               blurRadius: 8,
                             ),
                           ],
@@ -1762,7 +1764,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black
-                        .withOpacity(0.06),
+                        .withValues(alpha: 0.06),
                     blurRadius: 12,
                     offset:
                         const Offset(0, -4),
@@ -1802,9 +1804,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         side: BorderSide(
                           color: AppTheme
                               .secondaryColor
-                              .withOpacity(
-                            0.4,
-                          ),
+                              .withValues(alpha: 0.4),
                           width: 1.2,
                         ),
                         shape:
@@ -1867,7 +1867,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   ? const Color(0xFF15803D)
                                   : const Color(0xFF16A34A),
                               disabledBackgroundColor:
-                                  const Color(0xFF15803D).withOpacity(0.85),
+                                  const Color(0xFF15803D).withValues(alpha: 0.85),
                               disabledForegroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
@@ -2291,7 +2291,7 @@ class _AnimatedEnquireButtonState extends State<_AnimatedEnquireButton> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF25D366).withOpacity(0.35),
+                color: const Color(0xFF25D366).withValues(alpha: 0.35),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),

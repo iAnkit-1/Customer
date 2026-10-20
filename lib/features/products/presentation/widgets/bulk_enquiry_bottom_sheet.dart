@@ -162,7 +162,7 @@ _Sent via Flower Studio App_''';
                     Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF25D366).withOpacity(0.12),
+                        color: const Color(0xFF25D366).withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -220,7 +220,7 @@ _Sent via Flower Studio App_''';
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFF0F5),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.accentPink.withOpacity(0.6)),
+                        border: Border.all(color: AppTheme.accentPink.withValues(alpha: 0.6)),
                       ),
                       child: Row(
                         children: [

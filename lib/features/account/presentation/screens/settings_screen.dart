@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:flower_studio/core/models/cart_item.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flower_studio/core/services/app_update_service.dart';
 import 'package:flower_studio/features/account/presentation/screens/delete_account_screen.dart';
 
@@ -23,7 +23,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadNotificationPreference();
     _loadAppVersion();
+  }
+
+  Future<void> _loadNotificationPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
+      });
+    }
+  }
+
+  Future<void> _toggleNotifications(bool val) async {
+    setState(() => _notificationsEnabled = val);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('notifications_enabled', val);
+      if (val) {
+        await FirebaseMessaging.instance.subscribeToTopic('customer_broadcast');
+      } else {
+        await FirebaseMessaging.instance.unsubscribeFromTopic('customer_broadcast');
+      }
+    } catch (e) {
+      debugPrint('[SettingsScreen] Error updating notification topic: $e');
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          val ? 'Notifications enabled' : 'Notifications muted',
+          style: GoogleFonts.inter(),
+        ),
+        duration: const Duration(seconds: 1),
+        backgroundColor: oliveGreen,
+      ),
+    );
   }
 
   Future<void> _loadAppVersion() async {
@@ -98,20 +135,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                     ),
                     value: _notificationsEnabled,
-                    activeColor: oliveGreen,
-                    onChanged: (val) {
-                      setState(() => _notificationsEnabled = val);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            val ? 'Notifications enabled' : 'Notifications muted',
-                            style: GoogleFonts.inter(),
-                          ),
-                          duration: const Duration(seconds: 1),
-                          backgroundColor: oliveGreen,
-                        ),
-                      );
-                    },
+                    activeThumbColor: oliveGreen,
+                    onChanged: _toggleNotifications,
                   ),
                 ],
               ),
