@@ -170,6 +170,7 @@ class ApiService {
   static Future<Map<String, dynamic>> verifyFirebaseToken({
     required String idToken,
     required String phoneNumber,
+    String? uid,
     String? fullName,
     String? email,
   }) async {
@@ -177,6 +178,7 @@ class ApiService {
     final payload = {
       'idToken': idToken,
       'phoneNumber': phoneNumber,
+      if (uid != null && uid.isNotEmpty) 'uid': uid,
       if (fullName != null) 'fullName': fullName,
       if (email != null) 'email': email,
     };
@@ -196,8 +198,9 @@ class ApiService {
         await saveUserSession(user, token);
         return data;
       } else {
+        final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final user = {
-          'id': 'USR-${phoneNumber.replaceAll(RegExp(r'\D'), '')}',
+          'uid': currentUid,
           'fullName': fullName ?? '',
           'phoneNumber': phoneNumber,
           'email': email ?? '',
@@ -211,8 +214,9 @@ class ApiService {
       }
     } catch (e) {
       debugPrint('verifyFirebaseToken notice: $e');
+      final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
       final user = {
-        'id': 'USR-${phoneNumber.replaceAll(RegExp(r'\D'), '')}',
+        'uid': currentUid,
         'fullName': fullName ?? '',
         'phoneNumber': phoneNumber,
         'email': email ?? '',
@@ -534,57 +538,94 @@ class ApiService {
     }
   }
 
-  /// Fetch placed orders from backend API using userId, userPhone, or stored order IDs
-  static Future<List<dynamic>> fetchMyOrders({String? userId, String? userPhone}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedOrderIds = prefs.getStringList('placed_orders') ?? [];
-    final phone = (userPhone != null && userPhone.isNotEmpty)
-        ? userPhone
-        : (prefs.getString('user_phone') ?? '');
+  /// Fetch placed orders from backend API with pagination using exclusively the customer's Firebase UID
+  static Future<Map<String, dynamic>> fetchMyOrdersPaginated({
+    String? uid,
+    String? userId,
+    int page = 1,
+    int limit = 10,
+    String? cursor,
+  }) async {
+    final currentUid = (uid != null && uid.isNotEmpty)
+        ? uid
+        : ((userId != null && userId.isNotEmpty)
+            ? userId
+            : (FirebaseAuth.instance.currentUser?.uid ?? ''));
 
-    // 1. Try querying backend with userId or userPhone
-    if ((userId != null && userId.isNotEmpty) || phone.isNotEmpty) {
-      final queryParams = <String, String>{};
-      if (userId != null && userId.isNotEmpty) queryParams['userId'] = userId;
-      if (phone.isNotEmpty) queryParams['userPhone'] = phone;
-
-      final uri = Uri.parse('$baseUrl/orders').replace(queryParameters: queryParams);
-      try {
-        final headers = await getAuthHeaders();
-        final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 8));
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          final orders = data['orders'] as List<dynamic>? ?? [];
-          if (orders.isNotEmpty) {
-            return orders;
-          }
-        }
-      } catch (e) {
-        debugPrint('[ApiService] fetchMyOrders query notice: $e');
-      }
+    if (currentUid.isEmpty) {
+      return {
+        'orders': <dynamic>[],
+        'total': 0,
+        'totalPages': 1,
+        'currentPage': 1,
+        'hasNextPage': false,
+        'hasPrevPage': false,
+      };
     }
 
-    // 2. Fallback to querying backend by locally saved order IDs
-    if (savedOrderIds.isNotEmpty) {
-      final url = Uri.parse('$baseUrl/orders/by-ids');
-      try {
-        final headers = await getAuthHeaders();
-        final response = await http.post(
-          url,
-          headers: headers,
-          body: json.encode({'orderIds': savedOrderIds}),
-        ).timeout(const Duration(seconds: 8));
-
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          return data['orders'] as List<dynamic>? ?? [];
-        }
-      } catch (e) {
-        debugPrint('[ApiService] fetchMyOrders by-ids notice: $e');
-      }
+    final queryParams = <String, String>{
+      'uid': currentUid,
+      'page': page.toString(),
+      'limit': limit.toString(),
+    };
+    if (cursor != null && cursor.isNotEmpty) {
+      queryParams['cursor'] = cursor;
     }
 
-    return [];
+    final uri = Uri.parse('$baseUrl/orders').replace(queryParameters: queryParams);
+    try {
+      final headers = await getAuthHeaders();
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 12));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final orders = data['orders'] as List<dynamic>? ?? [];
+        final total = (data['total'] as num?)?.toInt() ?? orders.length;
+        final totalPages = (data['totalPages'] as num?)?.toInt() ?? 1;
+        final currentPage = (data['currentPage'] as num?)?.toInt() ?? (data['page'] as num?)?.toInt() ?? page;
+        final hasNextPage = data['hasNextPage'] == true || (currentPage < totalPages);
+        final hasPrevPage = data['hasPrevPage'] == true || (currentPage > 1);
+        final nextCursor = data['nextCursor']?.toString();
+
+        return {
+          'orders': orders,
+          'total': total,
+          'totalPages': totalPages,
+          'currentPage': currentPage,
+          'hasNextPage': hasNextPage,
+          'hasPrevPage': hasPrevPage,
+          'nextCursor': nextCursor,
+        };
+      }
+    } catch (e) {
+      debugPrint('[ApiService] fetchMyOrdersPaginated query notice: $e');
+    }
+
+    return {
+      'orders': <dynamic>[],
+      'total': 0,
+      'totalPages': 1,
+      'currentPage': 1,
+      'hasNextPage': false,
+      'hasPrevPage': false,
+    };
+  }
+
+  /// Fetch placed orders from backend API using exclusively the customer's Firebase UID
+  static Future<List<dynamic>> fetchMyOrders({
+    String? uid,
+    String? userId,
+    String? userPhone,
+    int page = 1,
+    int limit = 10,
+    String? cursor,
+  }) async {
+    final result = await fetchMyOrdersPaginated(
+      uid: uid ?? userId,
+      page: page,
+      limit: limit,
+      cursor: cursor,
+    );
+    return result['orders'] as List<dynamic>? ?? [];
   }
 
   /// Store order ID locally in shared preferences (for tracking)

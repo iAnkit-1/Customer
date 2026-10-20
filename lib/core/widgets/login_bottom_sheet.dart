@@ -686,6 +686,7 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
     final authRes =
         await ApiService.verifyFirebaseToken(
       idToken: idToken,
+      uid: user.uid,
       phoneNumber: userPhone,
     );
 
@@ -778,18 +779,18 @@ class _LoginBottomSheetState extends State<_LoginBottomSheet> {
         final userEmail = user.email ?? googleUser.email;
         final userName = user.displayName ?? googleUser.displayName ?? '';
 
-        // Sync user profile via Backend API
-        if (googleAuth.idToken != null) {
-          ApiService.verifyFirebaseToken(
-            idToken: googleAuth.idToken!,
-            phoneNumber: userPhone,
-            fullName: userName,
-            email: userEmail,
-          ).catchError((err) {
-            debugPrint('[Google Auth Backend Sync Warning]: $err');
-            return <String, dynamic>{'success': false};
-          });
-        }
+        // Sync user profile via Backend API with real Firebase ID token and UID
+        final firebaseIdToken = await user.getIdToken();
+        ApiService.verifyFirebaseToken(
+          idToken: firebaseIdToken ?? googleAuth.idToken ?? '',
+          uid: user.uid,
+          phoneNumber: userPhone,
+          fullName: userName,
+          email: userEmail,
+        ).catchError((err) {
+          debugPrint('[Google Auth Backend Sync Warning]: $err');
+          return <String, dynamic>{'success': false};
+        });
 
         // Save session in SharedPreferences
         final prefs = await SharedPreferences.getInstance();

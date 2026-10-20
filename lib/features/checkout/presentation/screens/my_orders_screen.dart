@@ -12,6 +12,7 @@ import 'package:flower_studio/core/services/api_service.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/widgets/login_bottom_sheet.dart';
+import 'package:flower_studio/core/widgets/pagination_bar.dart';
 import 'package:flower_studio/features/home/presentation/screens/daily_flowers_screen.dart';
 import 'package:flower_studio/features/navigation/presentation/screens/main_navigation_screen.dart';
 import 'package:flower_studio/features/products/presentation/screens/product_detail_screen.dart';
@@ -96,6 +97,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   List<Map<String, dynamic>> _subscriptions = [];
   bool _isLoadingSubscriptions = false;
 
+  int _currentPage = 1;
+  int _totalPages = 1;
+  int _totalOrders = 0;
+  bool _isPageChanging = false;
+  final ScrollController _ordersScrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -108,15 +115,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     });
   }
 
-  Future<void> _checkAuthAndLoad({bool forceRefresh = false}) async {
-    final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    final user = FirebaseAuth.instance.currentUser;
-    final prefs = await SharedPreferences.getInstance();
-    final phone = cartProvider.userPhone.isNotEmpty
-        ? cartProvider.userPhone
-        : (prefs.getString('user_phone') ?? '');
+  @override
+  void dispose() {
+    _ordersScrollController.dispose();
+    super.dispose();
+  }
 
-    final bool isUserLoggedIn = cartProvider.isLoggedIn || user != null || phone.isNotEmpty;
+  Future<void> _checkAuthAndLoad({bool forceRefresh = false}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final bool isUserLoggedIn = user != null && user.uid.isNotEmpty;
 
     if (!isUserLoggedIn) {
       if (mounted) {
@@ -140,11 +147,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
 
     final futures = <Future>[
-      _loadSubscriptions(userId: user?.uid, userPhone: phone),
+      _loadSubscriptions(userId: user.uid),
     ];
 
     if (forceRefresh || _cachedOrders == null || _cachedOrders!.isEmpty) {
-      futures.add(_loadOrders(userId: user?.uid, userPhone: phone));
+      futures.add(_loadOrders(uid: user.uid));
     } else {
       if (mounted) {
         setState(() {
@@ -159,7 +166,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   Future<void> _loadSubscriptions({String? userId, String? userPhone}) async {
     try {
-      final subs = await ApiService.fetchMySubscriptions(userId: userId, userPhone: userPhone);
+      final subs = await ApiService.fetchMySubscriptions(userId: userId);
       if (mounted) {
         setState(() {
           _subscriptions = subs;
@@ -176,9 +183,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
-  Future<void> _loadOrders({String? userId, String? userPhone}) async {
+  Future<void> _loadOrders({String? uid, String? userId, String? userPhone, int page = 1}) async {
     try {
-      final apiOrders = await ApiService.fetchMyOrders(userId: userId, userPhone: userPhone);
+      final res = await ApiService.fetchMyOrdersPaginated(
+        uid: uid ?? userId,
+        page: page,
+        limit: 10,
+      );
+      final apiOrders = res['orders'] as List<dynamic>? ?? [];
       final List<Map<String, dynamic>> loadedOrders = [];
       for (var item in apiOrders) {
         if (item is Map<String, dynamic>) {
@@ -192,12 +204,18 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         return bTime.toString().compareTo(aTime.toString());
       });
 
-      _cachedOrders = loadedOrders;
+      if (page == 1) {
+        _cachedOrders = loadedOrders;
+      }
 
       if (mounted) {
         setState(() {
           _orders = loadedOrders;
+          _currentPage = res['currentPage'] as int? ?? page;
+          _totalPages = res['totalPages'] as int? ?? 1;
+          _totalOrders = res['total'] as int? ?? loadedOrders.length;
           _isLoading = false;
+          _isPageChanging = false;
           _errorMessage = null;
         });
       }
@@ -206,9 +224,26 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         setState(() {
           _errorMessage = e.toString().replaceAll('Exception: ', '');
           _isLoading = false;
+          _isPageChanging = false;
         });
       }
     }
+  }
+
+  void _onPageChanged(int newPage) {
+    if (newPage == _currentPage || _isPageChanging) return;
+    setState(() {
+      _isPageChanging = true;
+    });
+    if (_ordersScrollController.hasClients) {
+      _ordersScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    _loadOrders(uid: user?.uid, page: newPage);
   }
 
   Color _getStatusColor(String status) {
@@ -804,10 +839,21 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       onRefresh: () => _checkAuthAndLoad(forceRefresh: true),
       color: AppTheme.errorColor,
       child: ListView.builder(
+        controller: _ordersScrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 115),
-        itemCount: _orders.length,
+        itemCount: _orders.length + 1,
         itemBuilder: (context, index) {
+          if (index == _orders.length) {
+            return PaginationBar(
+              currentPage: _currentPage,
+              totalPages: _totalPages,
+              totalItems: _totalOrders,
+              pageSize: 10,
+              isLoading: _isPageChanging,
+              onPageChanged: _onPageChanged,
+            );
+          }
           final order = _orders[index];
           final String orderId = order['orderId'] ?? order['id'] ?? 'FS-ORDER';
           final items = order['items'] as List<dynamic>? ?? [];
@@ -995,9 +1041,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cartProvider = Provider.of<CartProvider>(context);
     final firebaseUser = FirebaseAuth.instance.currentUser;
-    final bool isAuthenticated = cartProvider.isLoggedIn || firebaseUser != null || cartProvider.userPhone.isNotEmpty;
+    final bool isAuthenticated = firebaseUser != null && firebaseUser.uid.isNotEmpty;
 
     if (isAuthenticated && !_isLoggedIn) {
       _isLoggedIn = true;
