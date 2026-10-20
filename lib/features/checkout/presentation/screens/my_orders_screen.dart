@@ -213,10 +213,24 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   Color _getStatusColor(String status) {
     status = status.toLowerCase();
-    if (status == 'delivered' || status == 'success') return const Color(0xFF2E7D32);
-    if (status == 'shipped' || status == 'in transit') return Colors.blue.shade700;
-    if (status == 'pending' || status == 'placed' || status == 'order placed') return Colors.orange.shade800;
-    if (status == 'cancelled' || status == 'failed') return AppTheme.errorColor;
+    if (status.contains('confirmed') || status.contains('placed') || status.contains('paid')) {
+      return const Color(0xFF2E7D32);
+    }
+    if (status.contains('dispatched') || status.contains('shipped') || status.contains('in transit')) {
+      return const Color(0xFF00838F);
+    }
+    if (status.contains('out for delivery')) {
+      return const Color(0xFFE65100);
+    }
+    if (status.contains('out for pickup') || status.contains('pickup')) {
+      return const Color(0xFF7B1FA2);
+    }
+    if (status.contains('cancelled') || status.contains('failed') || status.contains('rejected')) {
+      return AppTheme.errorColor;
+    }
+    if (status == 'delivered' || status == 'success') {
+      return const Color(0xFF2E7D32);
+    }
     return Colors.purple;
   }
 
