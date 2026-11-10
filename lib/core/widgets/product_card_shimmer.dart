@@ -165,9 +165,8 @@ class _ProductCardShimmerState extends State<ProductCardShimmer> with SingleTick
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 1. Image placeholder matching 1.05 Aspect Ratio
               AspectRatio(
-                aspectRatio: 1.05,
+                aspectRatio: 1.0,
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: shimmerGradient,
@@ -321,7 +320,7 @@ class _ProductCardShimmerListState extends State<ProductCardShimmerList> with Si
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AspectRatio(
-                      aspectRatio: 1.05,
+                      aspectRatio: 1.0,
                       child: Container(
                         decoration: BoxDecoration(
                           gradient: shimmerGradient,
@@ -475,7 +474,7 @@ class _ProductCardShimmerGridState extends State<ProductCardShimmerGrid> with Si
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   AspectRatio(
-                    aspectRatio: 1.05,
+                    aspectRatio: 1.0,
                     child: Container(
                       decoration: BoxDecoration(
                         gradient: shimmerGradient,

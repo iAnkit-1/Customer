@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -7,10 +8,14 @@ import 'package:flower_studio/core/models/product.dart';
 import 'package:flower_studio/core/models/cart_item.dart';
 import 'package:flower_studio/core/theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:image/image.dart' as img;
 import 'package:flower_studio/features/products/presentation/widgets/product_card.dart';
 import 'package:flower_studio/features/products/presentation/widgets/cake_addons_bottom_sheet.dart';
 import 'package:flower_studio/features/products/presentation/widgets/extra_special_bottom_sheet.dart';
 import 'package:flower_studio/features/products/presentation/widgets/bulk_enquiry_bottom_sheet.dart';
+import 'package:flower_studio/features/products/presentation/widgets/request_order_bottom_sheet.dart';
 import 'package:flower_studio/core/widgets/app_cached_image.dart';
 import 'package:flower_studio/core/services/pincode_service.dart';
 import 'package:flower_studio/core/services/api_service.dart';
@@ -34,6 +39,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Product _currentProduct;
   bool _isNotifyRequested = false;
   bool _isSubmittingNotify = false;
+  bool _isSharing = false;
 
   bool _isPincodeChecked = false;
   bool _isPincodeValid = false;
@@ -137,6 +143,86 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         prefs.setBool('notified_product_${widget.product.id}', true);
       }
     } catch (_) {}
+  }
+
+  Future<void> _shareProduct() async {
+    if (_isSharing) return;
+    setState(() {
+      _isSharing = true;
+    });
+
+    final product = _currentProduct;
+    final shareUrl = 'https://flowerstudiobypushpraj.com/product/${product.id}';
+    final shareText = 'Check out ${product.title} on Flower Studio! ❤️\n$shareUrl';
+
+    try {
+      XFile? imageFile;
+      final imageUrl = product.imageUrl;
+
+      if (imageUrl.isNotEmpty && (imageUrl.startsWith('http://') || imageUrl.startsWith('https://'))) {
+        try {
+          final response = await http.get(Uri.parse(imageUrl)).timeout(const Duration(seconds: 4));
+          if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+            final tempDir = await getTemporaryDirectory();
+            final filePath = '${tempDir.path}/share_mini_${product.id}.jpg';
+            final file = File(filePath);
+
+            List<int> bytesToSave = response.bodyBytes;
+            try {
+              // Convert to mini form (max dimension 600px) as requested
+              final decoded = img.decodeImage(response.bodyBytes);
+              if (decoded != null) {
+                final isWider = decoded.width > decoded.height;
+                final resized = img.copyResize(
+                  decoded,
+                  width: isWider ? 600 : null,
+                  height: !isWider ? 600 : null,
+                );
+                bytesToSave = img.encodeJpg(resized, quality: 80);
+              }
+            } catch (_) {
+              // fallback to original bytes
+            }
+
+            await file.writeAsBytes(bytesToSave);
+            imageFile = XFile(file.path);
+          }
+        } catch (_) {
+          // If image download times out or fails, share text cleanly
+        }
+      }
+
+      if (imageFile != null) {
+        await SharePlus.instance.share(
+          ShareParams(
+            text: shareText,
+            files: [imageFile],
+            subject: product.title,
+          ),
+        );
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(
+            text: shareText,
+            subject: product.title,
+          ),
+        );
+      }
+    } catch (_) {
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            text: shareText,
+          ),
+        );
+      } catch (_) {}
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSharing = false;
+        });
+      }
+    }
   }
 
   void _onNotifyMePressed() {
@@ -622,63 +708,65 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // COMPLETE IMAGE VISIBLE
                 // =================================================
 
-                SizedBox(
-                  height: imageHeight,
-                  width: double.infinity,
-                  child: displayImages.isEmpty
-                      ? Container(
-                          width: double.infinity,
-                          height: imageHeight,
-                          color: const Color(0xFFFFF0F5),
-                          child: const Center(
-                            child: Icon(
-                              Icons.local_florist_rounded,
-                              size: 64,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        )
-                      : PageView.builder(
-                          controller: _galleryPageController,
-                          itemCount: displayImages.length,
-                          onPageChanged: (index) {
-                            setState(() {
-                              _activeGalleryIndex = index;
-                            });
-                          },
-                          itemBuilder: (context, index) {
-                            return GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                _openFullScreenImage(index);
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: imageHeight,
+                      maxWidth: MediaQuery.of(context).size.width,
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: 0.95,
+                      child: displayImages.isEmpty
+                          ? Container(
+                              color: const Color(0xFFFFF0F5),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.local_florist_rounded,
+                                  size: 64,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            )
+                          : PageView.builder(
+                              controller: _galleryPageController,
+                              itemCount: displayImages.length,
+                              onPageChanged: (index) {
+                                setState(() {
+                                  _activeGalleryIndex = index;
+                                });
                               },
-                              child: Hero(
-                                tag: 'product-image-${product.id}-$index',
-                                child: Container(
-                                  width: double.infinity,
-                                  height: imageHeight,
-                                  alignment: Alignment.center,
-                                  color: Colors.white,
-                                  child: AppCachedImage(
-                                    imageUrl: displayImages[index],
-                                    fit: BoxFit.contain,
-                                    height: imageHeight,
-                                    errorWidget: Container(
-                                      color: Colors.grey.shade100,
-                                      child: const Center(
-                                        child: Icon(
-                                          Icons.image_not_supported_outlined,
-                                          size: 50,
-                                          color: Colors.grey,
+                              itemBuilder: (context, index) {
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    _openFullScreenImage(index);
+                                  },
+                                  child: Hero(
+                                    tag: 'product-image-${product.id}-$index',
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      color: Colors.white,
+                                      child: AppCachedImage(
+                                        imageUrl: displayImages[index],
+                                        fit: BoxFit.contain,
+                                        errorWidget: Container(
+                                          color: Colors.grey.shade100,
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons.image_not_supported_outlined,
+                                              size: 50,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                );
+                              },
+                            ),
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 12),
@@ -916,8 +1004,43 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ],
                           ),
 
-                      // Quantity selector or Notify status pill
-                      if (product.isNotifyOnly)
+                      // Status pill or Quantity selector
+                      if (product.isRequestOrder)
+                        Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(
+                              20,
+                            ),
+                            border: Border.all(
+                              color: const Color(0xFF86EFAC),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.edit_note_rounded,
+                                size: 16,
+                                color: Color(0xFF16A34A),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Request Order',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF15803D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (product.isOutOfStockItem)
                         Container(
                           height: 38,
                           padding: const EdgeInsets.symmetric(
@@ -1552,7 +1675,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: 0.72,
+                      childAspectRatio: 0.68,
                     ),
                     itemBuilder:
                         (context, index) {
@@ -1605,7 +1728,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: 0.72,
+                      childAspectRatio: 0.68,
                     ),
                     itemBuilder:
                         (context, index) {
@@ -1704,37 +1827,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     const SizedBox(width: 10),
 
                     GestureDetector(
-                      onTap: () {
-                        SharePlus.instance.share(
-                          ShareParams(
-                            text: 'Check out ${product.title} on Flower Studio! ❤️',
-                          ),
-                        );
-                      },
+                      onTap: _isSharing ? null : _shareProduct,
                       child: Container(
-                        padding:
-                            const EdgeInsets.all(
-                          8,
-                        ),
-                        decoration:
-                            BoxDecoration(
-                          color: Colors.white
-                              .withValues(alpha: 0.85),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.85),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black
-                                  .withValues(alpha: 0.08),
+                              color: Colors.black.withValues(alpha: 0.08),
                               blurRadius: 8,
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.share_outlined,
-                          color:
-                              AppTheme.textPrimary,
-                          size: 20,
-                        ),
+                        child: _isSharing
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppTheme.textPrimary,
+                                  ),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.share_outlined,
+                                color: AppTheme.textPrimary,
+                                size: 20,
+                              ),
                       ),
                     ),
                   ],
@@ -1826,95 +1947,134 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   const SizedBox(width: 12),
 
                   Expanded(
-                    child: product.isNotifyOnly
-                        ? ElevatedButton.icon(
-                            onPressed: (_isNotifyRequested || _isSubmittingNotify)
-                                ? null
-                                : _onNotifyMePressed,
-                            icon: _isSubmittingNotify
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(
-                                        Colors.white,
-                                      ),
-                                    ),
-                                  )
-                                : Icon(
-                                    _isNotifyRequested
-                                        ? Icons.check_circle_rounded
-                                        : Icons.notifications_active_outlined,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                            label: Text(
-                              _isSubmittingNotify
-                                  ? 'Saving...'
-                                  : (_isNotifyRequested
-                                      ? 'Request done'
-                                      : 'Notify Me'),
-                              style: GoogleFonts.inter(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                fontSize: 13,
-                              ),
-                            ),
+                    child: product.isRequestOrder
+                        ? ElevatedButton(
+                            onPressed: () => RequestOrderBottomSheet.show(context, product),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _isNotifyRequested
-                                  ? const Color(0xFF15803D)
-                                  : const Color(0xFF16A34A),
-                              disabledBackgroundColor:
-                                  const Color(0xFF15803D).withValues(alpha: 0.85),
-                              disabledForegroundColor: Colors.white,
+                              backgroundColor: const Color(0xFF16A34A),
+                              foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               padding: const EdgeInsets.symmetric(
-                                vertical: 12,
+                                vertical: 8,
                               ),
                               elevation: 0,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Request',
+                                  style: GoogleFonts.inter(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    height: 1.1,
+                                  ),
+                                ),
+                                Text(
+                                  'Order',
+                                  style: GoogleFonts.inter(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ],
                             ),
                           )
-                        : ElevatedButton.icon(
-                            onPressed: _onAddToCartPressed,
-                            icon: const Icon(
-                              Icons
-                                  .shopping_cart_outlined,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                            label: Text(
-                              'Add to Cart',
-                              style:
-                                  GoogleFonts.inter(
-                                fontWeight:
-                                    FontWeight.bold,
-                                color: Colors.white,
-                                fontSize: 13,
-                              ),
-                            ),
-                            style:
-                                ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  AppTheme.primaryColor,
-                              shape:
-                                  RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(
-                                  16,
+                        : (product.isOutOfStockItem
+                            ? ElevatedButton.icon(
+                                onPressed: (_isNotifyRequested || _isSubmittingNotify)
+                                    ? null
+                                    : _onNotifyMePressed,
+                                icon: _isSubmittingNotify
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        _isNotifyRequested
+                                            ? Icons.check_circle_rounded
+                                            : Icons.notifications_active_outlined,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                label: Text(
+                                  _isSubmittingNotify
+                                      ? 'Saving...'
+                                      : (_isNotifyRequested
+                                          ? 'Request done'
+                                          : 'Notify Me'),
+                                  style: GoogleFonts.inter(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
-                              padding:
-                                  const EdgeInsets
-                                      .symmetric(
-                                vertical: 12,
-                              ),
-                              elevation: 0,
-                            ),
-                          ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _isNotifyRequested
+                                      ? const Color(0xFF15803D)
+                                      : const Color(0xFF16A34A),
+                                  disabledBackgroundColor:
+                                      const Color(0xFF15803D).withValues(alpha: 0.85),
+                                  disabledForegroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  elevation: 0,
+                                ),
+                              )
+                            : ElevatedButton.icon(
+                                onPressed: _onAddToCartPressed,
+                                icon: const Icon(
+                                  Icons
+                                      .shopping_cart_outlined,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  'Add to Cart',
+                                  style:
+                                      GoogleFonts.inter(
+                                    fontWeight:
+                                        FontWeight.bold,
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                style:
+                                    ElevatedButton.styleFrom(
+                                  backgroundColor:
+                                      AppTheme.primaryColor,
+                                  shape:
+                                      RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(
+                                      16,
+                                    ),
+                                  ),
+                                  padding:
+                                      const EdgeInsets
+                                          .symmetric(
+                                    vertical: 12,
+                                  ),
+                                  elevation: 0,
+                                ),
+                              )),
                   ),
                 ],
               ),

@@ -351,7 +351,7 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
             Stack(
               children: [
                 AspectRatio(
-                  aspectRatio: 1.05,
+                  aspectRatio: 1.0,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
@@ -393,15 +393,55 @@ class _ExtraSpecialBottomSheetState extends State<ExtraSpecialBottomSheet> {
                       final int maxStock = item.stock > 0 ? item.stock.toInt() : 0;
                       final bool canAdd = item.isAvailableForPurchase && (qty < maxStock);
 
-                      // Priority rule: if availability is 'out of stock' / 'request order' or stock is 0,
-                      // show green 'Notify' badge instead of 'OUT', disabling add +, - buttons
-                      if (isNotify) {
+                      if (item.isRequestOrder) {
                         return GestureDetector(
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  '${item.title} is currently unavailable for direct add-on. Open product details to get notified! 🔔',
+                                  '${item.title} is available on request order. Open product details to request! 📝',
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                                ),
+                                backgroundColor: const Color(0xFF16A34A),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF16A34A),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x4016A34A), blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.edit_note_rounded, color: Colors.white, size: 13),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Request',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (item.isOutOfStockItem) {
+                        return GestureDetector(
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '${item.title} is currently out of stock. Open product details to get notified! 🔔',
                                   style: GoogleFonts.inter(fontWeight: FontWeight.bold),
                                 ),
                                 backgroundColor: const Color(0xFF16A34A),

@@ -63,7 +63,7 @@ class _ProductCardState extends State<ProductCard> {
             Stack(
               children: [
                 AspectRatio(
-                  aspectRatio: 1.05,
+                  aspectRatio: 1.0,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
@@ -155,9 +155,48 @@ class _ProductCardState extends State<ProductCard> {
                       final int maxStock = product.stock > 0 ? product.stock.toInt() : 0;
                       final bool canAdd = product.isAvailableForPurchase && (currentQty < maxStock);
 
-                      // Priority rule: if availability is 'out of stock' / 'request order', or stock is 0,
-                      // show green 'Notify' badge instead of 'OUT', disabling add +, - buttons
-                      if (isNotify) {
+                      // Availability rules:
+                      // 1. If availability is 'request order', show green 'Request' badge
+                      // 2. If out of stock, show green 'Notify' badge
+                      if (product.isRequestOrder) {
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProductDetailScreen(product: product),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF16A34A),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x4016A34A), blurRadius: 4, offset: Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.edit_note_rounded, color: Colors.white, size: 13),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Request',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (product.isOutOfStockItem) {
                         return GestureDetector(
                           onTap: () {
                             Navigator.push(
